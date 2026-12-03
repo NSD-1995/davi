@@ -92,6 +92,7 @@ enum PlatformSupportPriority {
 }
 
 model School {
+  curriculumAdoptions SchoolCurriculum[]
   dailyActivities DailyActivity[]
   parentQueries ParentQuery[]
  mediaAssets MediaAsset[]
@@ -529,6 +530,7 @@ model AnalyticsCaseEvent {
 }
 
 model AcademicYear {
+  curriculumAdoptions SchoolCurriculum[]
  analyticsAttentionCases AnalyticsAttentionCase[]
  assessmentPatterns AssessmentPattern[]
   studentImportJobs StudentImportJob[]
@@ -560,6 +562,8 @@ model AcademicYear {
 }
 
 model SchoolClass {
+  curriculumMappings SchoolCurriculumMapping[]
+  @@unique([id,schoolId])
   dailyActivities DailyActivity[]
   admissionEnquiries AdmissionEnquiry[]
   admissionApplications AdmissionApplication[]
@@ -591,6 +595,8 @@ model SchoolClass {
 }
 
 model Section {
+  curriculumMappings SchoolCurriculumMapping[]
+  @@unique([id,schoolId,classId])
   dailyActivities DailyActivity[]
   admissionApplications AdmissionApplication[]
   movementsFrom EnrollmentMovement[] @relation("MovementFromSection")
@@ -617,6 +623,8 @@ model Section {
 }
 
 model Subject {
+  curriculumMappings SchoolCurriculumMapping[]
+  @@unique([id,schoolId])
   academicGroups String[] @default([])
   id          String   @id @default(uuid())
   schoolId    String
@@ -778,6 +786,7 @@ model Student {
 }
 
 model StudentEnrollment {
+  curriculumObservations StudentLearningObservation[]
   parentQueries ParentQuery[]
  analyticsAttentionCases AnalyticsAttentionCase[]
  @@unique([id,schoolId,academicYearId])
@@ -1159,7 +1168,7 @@ model LessonPlan {
 
 model AiGeneration {
   id String @id @default(uuid())
-  schoolId String
+  schoolId String?
   userId String
   feature String
   model String
@@ -1167,14 +1176,27 @@ model AiGeneration {
   input Json
   output Json
   status String @default("DRAFT")
+  generationStatus String @default("COMPLETED")
+  provider String?
+  schemaVersion String @default("1")
+  durationMs Int?
+  error String?
+  cacheKey String?
+  cacheHit Boolean @default(false)
+  startedAt DateTime?
+  finishedAt DateTime?
   inputTokens Int?
   outputTokens Int?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   @@index([schoolId, userId, createdAt])
+  @@index([feature, generationStatus, createdAt])
+  @@index([schoolId, cacheKey])
 }
 
 model Syllabus {
+  curriculumSources CurriculumSourceDocument[]
+  @@unique([id,schoolId])
   id String @id @default(uuid())
   schoolId String
   academicYearId String
@@ -1201,6 +1223,8 @@ model Syllabus {
 }
 
 model SchoolTerm {
+  curriculumMappings SchoolCurriculumMapping[]
+  @@unique([id,schoolId,academicYearId])
   id String @id @default(uuid())
   schoolId String
   academicYearId String
@@ -1623,13 +1647,15 @@ model AuditLog {
 }
 
 model AcademicProgram {
+  schoolCurriculumId String?
+  schoolCurriculum SchoolCurriculum? @relation(fields:[schoolCurriculumId,schoolId],references:[id,schoolId],onDelete:Restrict)
   id String @id @default(uuid())
   schoolId String
   academicYearId String
   classId String
   sectionId String
   subjectId String
-  syllabusId String
+  syllabusId String?
   name String
   status String @default("DRAFT")
   curriculum Json
@@ -2168,4 +2194,252 @@ model ParentQueryMessage {
   query ParentQuery @relation(fields:[queryId],references:[id],onDelete:Restrict)
   author User @relation(fields:[authorId],references:[id],onDelete:Restrict)
   @@index([queryId, createdAt])
+}
+
+model CurriculumTemplate {
+ id String @id @default(uuid())
+ code String @unique
+ name String
+ description String
+ reviewerIds String[] @default([])
+ createdById String
+ archivedAt DateTime?
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ versions CurriculumVersion[]
+}
+model CurriculumVersion {
+ id String @id @default(uuid())
+ templateId String
+ label String
+ status String @default("DRAFT")
+ revision Int @default(1)
+ content Json
+ createdById String
+ approvedById String?
+ approvedAt DateTime?
+ publishedAt DateTime?
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ template CurriculumTemplate @relation(fields:[templateId],references:[id],onDelete:Restrict)
+ reviews CurriculumReview[]
+ adoptions SchoolCurriculum[]
+ resources CurriculumResource[]
+ @@unique([templateId,label])
+ @@index([status])
+}
+model CurriculumReview {
+ id String @id @default(uuid())
+ versionId String
+ revision Int
+ actorId String
+ decision String
+ qualification String
+ notes String
+ qualifiedEducator Boolean
+ createdAt DateTime @default(now())
+ version CurriculumVersion @relation(fields:[versionId],references:[id],onDelete:Restrict)
+ @@index([versionId,revision])
+}
+model SchoolCurriculum {
+ lock CurriculumLock?
+ instructionalPlans CurriculumInstructionalPlan[]
+  sourceDocuments CurriculumSourceDocument[]
+ id String @id @default(uuid())
+ schoolId String
+ academicYearId String
+ versionId String?
+ parentId String?
+ name String
+ sourceType String
+ status String @default("DRAFT")
+ revision Int @default(1)
+ content Json
+ conflicts Json @default("[]")
+ createdById String
+ reviewedAt DateTime?
+ reviewedById String?
+ approvedAt DateTime?
+ approvedById String?
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ school School @relation(fields:[schoolId],references:[id],onDelete:Restrict)
+ academicYear AcademicYear @relation(fields:[academicYearId,schoolId],references:[id,schoolId],onDelete:Restrict)
+ version CurriculumVersion? @relation(fields:[versionId],references:[id],onDelete:Restrict)
+ parent SchoolCurriculum? @relation("CurriculumUpgrade",fields:[parentId,schoolId],references:[id,schoolId],onDelete:Restrict)
+ upgrades SchoolCurriculum[] @relation("CurriculumUpgrade")
+ mappings SchoolCurriculumMapping[]
+ overrides SchoolCurriculumOverride[]
+ resources CurriculumResource[]
+ observations StudentLearningObservation[]
+ programs AcademicProgram[]
+ @@unique([id,schoolId])
+ @@index([schoolId,academicYearId,status])
+}
+model SchoolCurriculumMapping {
+ id String @id @default(uuid())
+ adoptionId String
+ schoolId String
+ academicYearId String
+ categoryCode String
+ subjectCode String
+ classId String
+ sectionId String
+ subjectId String
+ termId String
+ adoption SchoolCurriculum @relation(fields:[adoptionId,schoolId],references:[id,schoolId],onDelete:Restrict)
+ schoolClass SchoolClass @relation(fields:[classId,schoolId],references:[id,schoolId],onDelete:Restrict)
+ section Section @relation(fields:[sectionId,schoolId,classId],references:[id,schoolId,classId],onDelete:Restrict)
+ subject Subject @relation(fields:[subjectId,schoolId],references:[id,schoolId],onDelete:Restrict)
+ term SchoolTerm @relation(fields:[termId,schoolId,academicYearId],references:[id,schoolId,academicYearId],onDelete:Restrict)
+ @@unique([adoptionId,categoryCode,subjectCode,classId,sectionId])
+ @@index([schoolId,classId,sectionId])
+}
+model SchoolCurriculumOverride {
+ id String @id @default(uuid())
+ adoptionId String
+ schoolId String
+ kind String
+ status String @default("APPLIED")
+ payload Json
+ actorId String
+ createdAt DateTime @default(now())
+ adoption SchoolCurriculum @relation(fields:[adoptionId,schoolId],references:[id,schoolId],onDelete:Restrict)
+ @@index([schoolId,adoptionId])
+}
+model CurriculumResource {
+ bookManifestEntries CurriculumBookResource[] @relation("BookManifest")
+ referencedByBooks CurriculumBookResource[] @relation("BookResource")
+ sourceResourceId String?
+ sourceResource CurriculumResource? @relation("ResourceVersions",fields:[sourceResourceId],references:[id],onDelete:Restrict)
+ resourceVersions CurriculumResource[] @relation("ResourceVersions")
+ media CurriculumMedia[]
+ id String @id @default(uuid())
+ visibility String
+ schoolId String?
+ versionId String?
+ adoptionId String?
+ topicCode String
+ competencyCodes String[]
+ title String
+ type String
+ body String
+ language String
+ status String @default("DRAFT")
+ revision Int @default(1)
+ cacheKey String?
+ generationId String?
+ createdById String
+ reviewedById String?
+ reviewedAt DateTime?
+ publishedAt DateTime?
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ version CurriculumVersion? @relation(fields:[versionId],references:[id],onDelete:Restrict)
+ adoption SchoolCurriculum? @relation(fields:[adoptionId,schoolId],references:[id,schoolId],onDelete:Restrict)
+ @@index([visibility,status,versionId])
+ @@index([schoolId,adoptionId])
+}
+
+// Book editions reuse CurriculumResource; this join protects their pinned resources.
+model CurriculumBookResource {
+ bookId String
+ resourceId String
+ book CurriculumResource @relation("BookManifest",fields:[bookId],references:[id],onDelete:Restrict)
+ resource CurriculumResource @relation("BookResource",fields:[resourceId],references:[id],onDelete:Restrict)
+ @@id([bookId,resourceId])
+ @@index([resourceId])
+}
+
+model CurriculumLock {
+ id String @id @default(uuid())
+ adoptionId String @unique
+ schoolId String
+ fingerprint String
+ lockedById String
+ lockedAt DateTime @default(now())
+ adoption SchoolCurriculum @relation(fields:[adoptionId,schoolId],references:[id,schoolId],onDelete:Restrict)
+ @@unique([adoptionId,schoolId])
+}
+
+model CurriculumInstructionalPlan {
+ id String @id @default(uuid())
+ schoolId String
+ adoptionId String
+ classId String
+ status String @default("DRAFT")
+ revision Int @default(1)
+ fingerprint String
+ configuration Json
+ days Json
+ createdById String
+ approvedById String?
+ approvedAt DateTime?
+ createdAt DateTime @default(now())
+ adoption SchoolCurriculum @relation(fields:[adoptionId,schoolId],references:[id,schoolId],onDelete:Restrict)
+ progression CurriculumSectionProgress[]
+ @@unique([id,schoolId])
+ @@index([schoolId,adoptionId,classId])
+}
+
+model CurriculumSectionProgress {
+ id String @id @default(uuid())
+ schoolId String
+ planId String
+ sectionId String
+ dayIndex Int @default(0)
+ paused Boolean @default(false)
+ revision Int @default(1)
+ tasks Json @default("{}")
+ history Json @default("[]")
+ plan CurriculumInstructionalPlan @relation(fields:[planId,schoolId],references:[id,schoolId],onDelete:Restrict)
+ @@unique([planId,sectionId])
+}
+
+model CurriculumMedia {
+ id String @id @default(uuid())
+ resourceId String
+ storageKey String @unique
+ mimeType String
+ provider String
+ model String
+ parameters Json
+ fingerprint String
+ createdAt DateTime @default(now())
+ resource CurriculumResource @relation(fields:[resourceId],references:[id],onDelete:Restrict)
+ @@index([resourceId])
+}
+model StudentLearningObservation {
+ id String @id @default(uuid())
+ schoolId String
+ academicYearId String
+ adoptionId String
+ enrollmentId String
+ competencyCode String
+ observedOn DateTime @db.Date
+ progression String
+ engagement String
+ independence String
+ comments String
+ support String
+ nextActivity String
+ requestKey String
+ actorId String
+ createdAt DateTime @default(now())
+ adoption SchoolCurriculum @relation(fields:[adoptionId,schoolId],references:[id,schoolId],onDelete:Restrict)
+ enrollment StudentEnrollment @relation(fields:[enrollmentId,schoolId,academicYearId],references:[id,schoolId,academicYearId],onDelete:Restrict)
+ @@unique([schoolId,requestKey])
+ @@index([schoolId,enrollmentId,competencyCode,observedOn])
+}
+
+model CurriculumSourceDocument {
+ id String @id @default(uuid())
+ schoolId String
+ adoptionId String
+ syllabusId String
+ createdAt DateTime @default(now())
+ adoption SchoolCurriculum @relation(fields:[adoptionId,schoolId],references:[id,schoolId],onDelete:Restrict)
+ syllabus Syllabus @relation(fields:[syllabusId,schoolId],references:[id,schoolId],onDelete:Restrict)
+ @@unique([adoptionId,syllabusId])
+ @@index([schoolId,syllabusId])
 }

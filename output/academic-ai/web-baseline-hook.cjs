@@ -1,0 +1,3 @@
+﻿const fs=require('node:fs'),path=require('node:path'),{spawnSync}=require('node:child_process');
+const original=fs.readFileSync,root=path.resolve(__dirname,'../..'),cache=new Map();
+fs.readFileSync=function(file,options){if(typeof file==='string'){const relative=path.relative(root,path.resolve(file)).replaceAll('\\','/');if(relative.startsWith('apps/web/')&&/\.(tsx?|js|css)$/.test(relative)){if(!cache.has(relative)){const result=spawnSync('git',['show','HEAD:'+relative],{cwd:root});cache.set(relative,result.status===0?result.stdout:null);}const data=cache.get(relative);if(data){const encoding=typeof options==='string'?options:options?.encoding;return encoding?data.toString(encoding):Buffer.from(data);}}}return original.apply(this,arguments);};

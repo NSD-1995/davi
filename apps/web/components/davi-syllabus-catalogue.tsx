@@ -1,0 +1,8 @@
+'use client';
+import { useState } from 'react';
+import { SyllabusBook } from './syllabus-book';
+import { SubjectSyllabus } from './subject-syllabus';
+export function DaviSyllabusCatalogue({catalog,canAdopt=false,onAdopt}:{catalog:any[];canAdopt?:boolean;onAdopt?:(id:string)=>void}){
+ const [selected,setSelected]=useState(''),version=catalog.find(v=>v.id===selected);
+ return <section className="card" style={{marginTop:18}}><h2>Preview DAVI syllabuses</h2><p>Preview the complete subject-wise syllabus before choosing it for your school. Only reviewed and published DAVI versions appear here.</p>{!catalog.length&&<p>No DAVI syllabus has been published yet. The DAVI Super Admin must upload, generate, review and publish a syllabus before schools can preview or adopt it.</p>}<div className="class-grid">{catalog.map(v=><article className="preview" key={v.id}><h3>{v.template.name}</h3><p>{v.content.categories.map((c:any)=>c.label).join(', ')} · Version {v.label}</p><span className="badge active">Published</span><div className="button-row" style={{marginTop:12}}><button className="button secondary" onClick={()=>setSelected(v.id)}>Preview full syllabus</button>{canAdopt&&<button className="button" onClick={()=>onAdopt?.(v.id)}>Use this syllabus</button>}</div></article>)}</div>{version&&<section style={{marginTop:24}}><h3>{version.template.name} · Version {version.label}</h3><SyllabusBook versionId={version.id} revision={version.revision||1} title={version.content.title}/><SubjectSyllabus content={version.content}/>{canAdopt&&<button className="button" onClick={()=>onAdopt?.(version.id)}>Use this syllabus for our school</button>}</section>}</section>;
+}

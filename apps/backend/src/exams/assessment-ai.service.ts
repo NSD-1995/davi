@@ -40,7 +40,7 @@ export class AssessmentAiService {
    const reserved=Buffer.byteLength(JSON.stringify(input),'utf8')+6500;
    const used=requests.reduce((n:number,r:any)=>n+(r.status==='GENERATING'||r.status==='FAILED'?(r.input.budgetReservation||0):(r.inputTokens??r.input.budgetReservation??0)+(r.outputTokens||0)),0);
    if(used+reserved>policy.monthlyTokenBudget)throw new BadRequestException('School monthly assessment AI token budget is exhausted.');
-   const model=(d.kind==='QUESTION_PAPER'||d.kind==='INSIGHTS'?policy.reasoningModel:policy.writingModel)||process.env.OPENAI_MODEL||'gpt-5.6-luna';
+   const model=this.provider.configuration.provider==='ollama'?this.provider.configuration.model:((d.kind==='QUESTION_PAPER'||d.kind==='INSIGHTS'?policy.reasoningModel:policy.writingModel)||this.provider.configuration.model);
    const request=await tx.aiGeneration.create({data:{schoolId:user.schoolId,userId:user.id,feature:'ASSESSMENT_'+d.kind,model,promptVersion:'assessment-assist-v1',status:'GENERATING',input:{examId,enrollmentId:d.enrollmentId||null,cacheKey,evidenceHash,budgetReservation:reserved},output:{}}});return {request,model};
   });
   if(reservation.cached)return {...reservation.cached,cached:true};const request=reservation.request!;

@@ -69,6 +69,10 @@ test('paper cannot publish before human review',async()=>{
 test('draft lesson cannot be marked taught',async()=>{
   const s=service({academicTeachingSession:{findFirst:async()=>({id,lessonStatus:'DRAFT'})}});await assert.rejects(s.progress(user,id,id,{revision:0,status:'COMPLETED',notes:''}),ConflictException);
 });
+test('lesson publication requires an approved lesson and its saved classroom record',async()=>{
+  const s=service({academicTeachingSession:{findFirst:async()=>({id,revision:0,lessonStatus:'DRAFT',lessonPlanId:null})}});
+  await assert.rejects(s.publishLesson(user,id,id,{revision:0}),/approve the lesson before publication/);
+});
 test('stale paper edits cannot overwrite reviewed changes',async()=>{
   const content={title:'Test',instructions:'Answer',questions:[{code:'Q1',topicCode:'T1',outcome:topic.outcomes[0],prompt:'Count',answer:'Ten',marks:5,difficulty:'EASY'}]};
   const s=service({academicPaper:{findFirst:async()=>({id,status:'DRAFT'}),updateMany:async()=>({count:0})}});await assert.rejects(s.reviewPaper(user,id,id,{revision:0,content}),ConflictException);

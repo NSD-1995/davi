@@ -9,5 +9,6 @@ import { SyllabusService } from './syllabus.service';
   imports:[AiModule,JwtModule.register({secret:process.env.JWT_SECRET||'davi-super-secret-key',signOptions:{expiresIn:'7d'}})],
   providers:[SyllabusService,JwtAuthGuard,PermissionsGuard],
   controllers:[SyllabusController],
+  exports:[SyllabusService],
 })
 export class SyllabusModule {}

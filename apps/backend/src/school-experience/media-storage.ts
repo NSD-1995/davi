@@ -6,7 +6,7 @@ export interface MediaStorageProvider { readonly name:string; put(key:string,dat
 export class LocalMediaStorage implements MediaStorageProvider {
  readonly name='local';
  private root=resolve(process.env.MEDIA_STORAGE_DIR||'./private-media');
- private path(key:string){if(!/^[a-f0-9-]{36}\.png$/.test(key))throw new Error('Invalid media storage key');return resolve(this.root,key);}
+ path(key:string){if(!/^[a-f0-9-]{36}\.(png|wav|mp4|svg|html|srt|pdf|docx|txt)$/.test(key))throw new Error('Invalid media storage key');return resolve(this.root,key);}
  async put(key:string,data:Buffer){await mkdir(this.root,{recursive:true});await writeFile(this.path(key),data,{flag:'wx',mode:0o600});}
  async get(key:string){return readFile(this.path(key));}
  async remove(key:string){await unlink(this.path(key)).catch(e=>{if(e.code!=='ENOENT')throw e;});}

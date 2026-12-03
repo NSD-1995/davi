@@ -1,0 +1,14 @@
+const {test}=require('node:test');const assert=require('node:assert/strict');
+const {AiProviderService}=require('../dist/ai/ai-provider.service');const {WorkflowService}=require('../dist/academic-workflow/workflow.service');
+test('real Ollama aligns activities, brief homework and observation assessment to approved LKG outcomes',{skip:process.env.DAVI_OLLAMA_ALIGNMENT_TEST!=='1',timeout:600000},async()=>{
+  const ai=new AiProviderService();assert.equal(ai.configuration.provider,'ollama','Never use paid APIs for this test');
+  const id='11111111-1111-4111-8111-111111111111',topic={code:'T1',title:'Counting large blocks',subtopics:[],outcomes:['Count three large blocks with adult support'],prerequisites:[],periods:1};
+  const program={id,schoolId:id,academicYearId:id,classId:id,sectionId:id,subjectId:id,syllabusId:id,status:'APPROVED',revision:0,curriculum:{units:[{title:'Numeracy',termId:id,lessons:[{title:'Counting',topics:[topic]}]}]}};
+  const lesson={title:'Count large blocks',objectives:topic.outcomes,materials:['Three large blocks'],teachingSteps:['Model counting with an adult'],activities:['Count large blocks'],assessment:'Observe counting',homework:'Five minutes with an adult',differentiation:'Adult models each count'};
+  const session={id,programId:id,topicCode:'T1',minutes:15,revision:0,lessonStatus:'DRAFT',lessonContent:lesson};let updated;
+  const db={academicProgram:{findFirst:async()=>program,updateMany:async()=>({count:1})},section:{findFirst:async()=>({id})},academicTeachingSession:{findFirst:async()=>session,findMany:async()=>[{topicCode:'T1',lessonContent:lesson}],updateMany:async q=>{updated=q.data;return {count:1};}},aiGeneration:{count:async()=>0,findFirst:async()=>null,create:async()=>({id})},academicPaper:{create:async q=>q.data}};db.$transaction=async fn=>fn(db);
+  const service=new WorkflowService(db,{assert:async()=>({schoolClass:{name:'LKG'},subject:{name:'Numeracy'}})},ai),user={id,schoolId:id,roles:['school-admin']};
+  await service.generateActivities(user,id,id);assert.ok(updated.lessonContent.activityDetails.length);assert.ok(updated.lessonContent.activityDetails.every(a=>a.outcomes.every(o=>topic.outcomes.includes(o))));console.log('Real activity alignment passed');
+  const homework=await service.generatePaper(user,id,{kind:'HOMEWORK',topicCodes:['T1'],questionCount:1,dueDate:'2026-12-01'});assert.ok(homework.content.estimatedCompletionMinutes<=10);assert.ok(homework.content.parentInstructions);console.log('Real homework constraints passed');
+  const assessment=await service.generatePaper(user,id,{kind:'ASSESSMENT',topicCodes:['T1'],questionCount:1,dueDate:'2026-12-02'});assert.ok(['OBSERVATION','ORAL','PRACTICAL','RECOGNITION'].includes(assessment.content.questions[0].type));console.log('Real assessment alignment passed');
+});

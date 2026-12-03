@@ -48,7 +48,7 @@ export class JwtAuthGuard implements CanActivate {
 
       req.user = {
         ...user,
-        roles: user.roles.flatMap((userRole) => [userRole.role.name.toLowerCase(), userRole.role.code.toLowerCase().replace(/_/g, '-')]),
+        roles: user.roles.filter(mapping=>mapping.schoolId===user.schoolId&&mapping.role.isActive&&(mapping.role.schoolId===null||mapping.role.schoolId===user.schoolId)).flatMap((userRole) => [userRole.role.name.toLowerCase(), userRole.role.code.toLowerCase().replace(/_/g, '-')]),
       };
 
       return true;

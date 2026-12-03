@@ -1,0 +1,13 @@
+{
+  "model": {
+    "provider": "ollama",
+    "model": "qwen3.5:4b"
+  },
+  "total": 32,
+  "regularCases": 28,
+  "invalidOutputRate": 0.03571428571428571,
+  "unclearSourcesRejected": 0,
+  "medianLatencyMs": 23112,
+  "p95LatencyMs": 82259,
+  "quality": "Requires educator review; schema validity is not educational correctness."
+}

@@ -1,0 +1,12 @@
+{
+  "model": {
+    "provider": "ollama",
+    "model": "qwen3.5:4b"
+  },
+  "total": 4,
+  "regularCases": 0,
+  "invalidOutputRate": null,
+  "unclearSourcesRejected": 4,
+  "suiteVersion": "2",
+  "quality": "Requires educator review; schema validity is not educational correctness."
+}

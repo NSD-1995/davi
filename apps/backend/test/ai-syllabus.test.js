@@ -23,8 +23,17 @@ test('invalid class-subject assignment is rejected',async()=>{
 });
 test('unassigned teacher is denied',async()=>{
   const found={findFirst:async()=>({id})};
-  const db={academicYear:found,schoolClass:found,subject:found,classSubject:found,teacher:found,teacherAcademicAssignment:{findFirst:async()=>null}};
+  const db={academicTeamAssignment:{findMany:async()=>[]},academicYear:found,schoolClass:found,subject:found,classSubject:found,teacher:found,teacherAcademicAssignment:{findFirst:async()=>null}};
   await assert.rejects(new AcademicScopeService(db).assert({id,schoolId:id,roles:['teacher']},input),ForbiddenException);
+});
+test('active academic coordinators are restricted to configured class, subject and section scope',async()=>{
+  const found={findFirst:async()=>({id,name:'LKG',academicGroup:'MONTESSORI'})};let query;
+  const assignment={designation:'Academic Coordinator',groupIds:['MONTESSORI'],classIds:[id],subjectIds:[id],sectionIds:[]};
+  const db={academicYear:found,schoolClass:found,subject:found,classSubject:found,teacher:{findFirst:async()=>null},academicTeamAssignment:{findMany:async q=>{query=q;return [assignment];}}};
+  const scope=new AcademicScopeService(db),actor={id,schoolId:id,roles:['academic-coordinator']};
+  assert.equal((await scope.assert(actor,input)).coordinator,true);assert.equal(query.where.staff.userId,id);assert.equal(query.where.status,'ACTIVE');
+  assignment.subjectIds=[other];await assert.rejects(scope.assert(actor,input),ForbiddenException);
+  assignment.subjectIds=[id];assignment.sectionIds=[other];await assert.rejects(scope.assert(actor,input),ForbiddenException);
 });
 test('approval requires human review',async()=>{
   const syllabus={id,schoolId:id,academicYearId:id,classId:id,subjectId:id,termId:id,status:'DRAFT',reviewedAt:null,lessons:[{topics:[{id}]}]};

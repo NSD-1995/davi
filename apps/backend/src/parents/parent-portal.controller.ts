@@ -21,4 +21,6 @@ export class ParentPortalController {
   attendance(@Req() req: any, @Param('enrollmentId') enrollmentId: string) {
     return this.parentsService.enrollmentAttendance(req.user.id, enrollmentId);
   }
+  @Get('enrollments/:enrollmentId/learning-journey')
+  journey(@Req() req:any,@Param('enrollmentId') id:string){return this.parentsService.learningJourney(req.user.id,id);}
 }

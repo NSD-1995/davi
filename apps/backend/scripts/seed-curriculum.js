@@ -1,0 +1,4 @@
+require('../dist/environment');
+const {PrismaClient}=require('@prisma/client');const {sampleCategories,sampleCurriculum}=require('../dist/curriculum/curriculum-seeds');
+async function main(){const db=new PrismaClient();try{for(const c of sampleCategories){const code='DAVI_SAMPLE_'+c.code;const template=await db.curriculumTemplate.upsert({where:{code},update:{},create:{code,name:`DAVI ${c.label} original sample`,description:'Original illustrative educator-review sample. Not accredited or approved production curriculum.',createdById:'SYSTEM_CURRICULUM_SEED'}});const version=await db.curriculumVersion.upsert({where:{templateId_label:{templateId:template.id,label:'1.0'}},update:{},create:{templateId:template.id,label:'1.0',content:sampleCurriculum(c.code,c.label,c.min,c.max,c.mixed),createdById:'SYSTEM_CURRICULUM_SEED'}});console.log(c.code,version.status);}}finally{await db.$disconnect();}}
+main().catch(e=>{console.error(e.message);process.exitCode=1;});

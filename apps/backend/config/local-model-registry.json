@@ -1,0 +1,98 @@
+{
+  "schemaVersion": 1,
+  "reviewedForProduction": false,
+  "entries": [
+    {
+      "name": "qwen3.5:4b",
+      "version": "installed Ollama tag; pin digest from audit before production",
+      "source": "local Ollama /api/tags",
+      "license": "UNVERIFIED",
+      "commercialRestrictions": "Review the exact model license before production",
+      "attribution": "Pending exact model review",
+      "hardware": "Detected local text generation works; see audit and test report",
+      "capabilities": [
+        "text",
+        "structured-json"
+      ],
+      "enabledLocally": true
+    },
+    {
+      "name": "Stable Diffusion 1.5 candidate",
+      "version": "not selected or downloaded",
+      "source": null,
+      "license": "UNVERIFIED",
+      "commercialRestrictions": "Select and review a specific checkpoint and its license",
+      "attribution": "Pending checkpoint review",
+      "hardware": "4 GB GPU detected; benchmark a 512x512 workflow before enabling",
+      "capabilities": [
+        "image"
+      ],
+      "enabledLocally": false
+    },
+    {
+      "name": "Piper voice",
+      "version": "not selected or downloaded",
+      "source": "https://github.com/OHF-Voice/piper1-gpl",
+      "license": "Engine GPL-3.0; voice license requires separate review",
+      "commercialRestrictions": "Review software distribution obligations and each voice model card",
+      "attribution": "Pending selected voice",
+      "hardware": "CPU narration; untested on this machine",
+      "capabilities": [
+        "audio"
+      ],
+      "enabledLocally": false
+    },
+    {
+      "name": "FFmpeg",
+      "version": "9.1 essentials build, sha256 b9bbbb3acece000cbeec994f856649354e52c773807841e78908374b24d658fd",
+      "source": "https://www.gyan.dev/ffmpeg/builds/",
+      "license": "GPLv3 build, as identified by its publisher",
+      "commercialRestrictions": "Review the license of the actual distributed build",
+      "attribution": "Pending build selection",
+      "hardware": "Actual 640x360 H.264/AAC 30-second local composition verified",
+      "capabilities": [
+        "composed-video"
+      ],
+      "enabledLocally": true
+    },
+    {
+      "name": "Wan / LTX candidate",
+      "version": "not selected or downloaded",
+      "source": null,
+      "license": "UNVERIFIED",
+      "commercialRestrictions": "Review exact weights and code before enabling",
+      "attribution": "Pending selection",
+      "hardware": "No compatibility or performance claim for the detected 4 GB GPU",
+      "capabilities": [
+        "experimental-generative-video"
+      ],
+      "enabledLocally": false
+    },
+    {
+      "name": "Windows installed speech",
+      "version": "Microsoft David Desktop en-US",
+      "source": "Installed Windows System.Speech voice inventory",
+      "license": "OS-provided local voice; no voice redistribution added",
+      "commercialRestrictions": "Review deployment environment voice availability before enabling",
+      "attribution": "Installed Microsoft Windows voice",
+      "hardware": "Actual local WAV narration verified through the Windows speech adapter",
+      "capabilities": [
+        "audio",
+        "english-narration"
+      ],
+      "enabledLocally": true
+    },
+    {
+      "name": "Source-based mathematical PNG",
+      "version": "source-diagram-v1",
+      "source": "DAVI accurate-illustration.ts",
+      "license": "Repository implementation",
+      "hardware": "Actual 768x512 circle, square and triangle PNG verified",
+      "capabilities": [
+        "exact-shapes",
+        "exact-counting"
+      ],
+      "enabledLocally": true
+    }
+  ]
+}

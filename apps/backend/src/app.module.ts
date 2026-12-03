@@ -1,4 +1,5 @@
 import { SchoolExperienceModule } from './school-experience/school-experience.module';
+import { CurriculumModule } from './curriculum/curriculum.module';
 import { StudentMigrationModule } from './student-migration/student-migration.module';
 import { Module } from '@nestjs/common';
 import { EngagementModule } from './engagement/engagement.module';
@@ -40,6 +41,7 @@ import { PlatformModule } from './platform/platform.module';
 
 @Module({
   imports: [
+    CurriculumModule,
     EngagementModule,
     WorkflowModule,
     SchoolExperienceModule,

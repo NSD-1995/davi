@@ -45,7 +45,7 @@ test('PostgreSQL unified assessment: marks, observations, review, publication, p
   const obs=await service.create(user,{academicYearId:year.id,classId:mc.id,sectionId:ms.id,name:'Montessori term',termKey:'T1',patternId:mp.id});
   const observation={enrollmentId:students[0].id,competencyKey:'POUR',rating:'EMERGING',observedOn:'2026-01-01',remarks:'Pours with guidance',requestKey:randomUUID()};await service.observations(user,obs.id,{revision:1,records:[observation]});await service.observations(user,obs.id,{revision:2,records:[{...observation,rating:'INDEPENDENT',observedOn:'2026-01-02',remarks:'Pours independently',requestKey:randomUUID()}]});
   const {AssessmentAiService}=require('../dist/exams/assessment-ai.service');let paidCalls=0;
-  const ai=new AssessmentAiService(client,service,{structured:async(_version,_instructions,input)=>{paidCalls++;return {output:{title:'Draft comment',text:'The recorded observations show increasing independence.',evidenceIds:input.evidence.map(e=>e.id)},inputTokens:50,outputTokens:25};}});
+  const ai=new AssessmentAiService(client,service,{configuration:{provider:'ollama',model:'mock-local'},structured:async(_version,_instructions,input)=>{paidCalls++;return {output:{title:'Draft comment',text:'The recorded observations show increasing independence.',evidenceIds:input.evidence.map(e=>e.id)},inputTokens:50,outputTokens:25};}});
   await assert.rejects(ai.generate(user,obs.id,{kind:'COMMENT',enrollmentId:students[0].id,evidenceReviewed:true}),/disabled/);
   await ai.savePolicy(user,{enabled:true,monthlyTokenBudget:100000,requestsPerMinute:1});
   const draft=await ai.generate(user,obs.id,{kind:'COMMENT',enrollmentId:students[0].id,evidenceReviewed:true});assert.equal(draft.status,'DRAFT');

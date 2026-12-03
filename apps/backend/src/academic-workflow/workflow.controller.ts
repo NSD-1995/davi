@@ -19,9 +19,10 @@ export class WorkflowController {
   @Post(':id/sessions/:sessionId/generate') @RequirePermissions('LESSON_PLAN_MANAGE') lesson(@Req() r:any,@Param() p:any){return this.service.generateLesson(r.user,p.id,p.sessionId);}
   @Patch(':id/sessions/:sessionId/review') @RequirePermissions('LESSON_PLAN_MANAGE') reviewLesson(@Req() r:any,@Param() p:any,@Body() d:unknown){return this.service.reviewLesson(r.user,p.id,p.sessionId,d);}
   @Post(':id/sessions/:sessionId/approve') @RequirePermissions('LESSON_PLAN_APPROVE') approveLesson(@Req() r:any,@Param() p:any,@Body() d:unknown){return this.service.approveLesson(r.user,p.id,p.sessionId,d);}
-  @Post(':id/papers') @RequirePermissions('HOMEWORK_MANAGE','EXAM_CREATE') paper(@Req() r:any,@Param('id') id:string,@Body() d:unknown){return this.service.generatePaper(r.user,id,d);}
-  @Patch(':id/papers/:paperId/review') @RequirePermissions('HOMEWORK_MANAGE','EXAM_UPDATE') reviewPaper(@Req() r:any,@Param() p:any,@Body() d:unknown){return this.service.reviewPaper(r.user,p.id,p.paperId,d);}
-  @Post(':id/papers/:paperId/publish') @RequirePermissions('HOMEWORK_MANAGE','EXAM_UPDATE') publishPaper(@Req() r:any,@Param() p:any,@Body() d:unknown){return this.service.publishPaper(r.user,p.id,p.paperId,d);}
+  @Post(':id/sessions/:sessionId/publish') @RequirePermissions('LESSON_PLAN_APPROVE') publishLesson(@Req() r:any,@Param() p:any,@Body() d:unknown){return this.service.publishLesson(r.user,p.id,p.sessionId,d);}
+  @Post(':id/papers') async paper(@Req() r:any,@Param('id') id:string,@Body() d:any){await this.service.paperPermission(r.user,id,'CREATE',d?.kind);return this.service.generatePaper(r.user,id,d);}
+  @Patch(':id/papers/:paperId/review') async reviewPaper(@Req() r:any,@Param() p:any,@Body() d:unknown){await this.service.paperPermission(r.user,p.id,'UPDATE',undefined,p.paperId);return this.service.reviewPaper(r.user,p.id,p.paperId,d);}
+  @Post(':id/papers/:paperId/publish') async publishPaper(@Req() r:any,@Param() p:any,@Body() d:unknown){await this.service.paperPermission(r.user,p.id,'UPDATE',undefined,p.paperId);return this.service.publishPaper(r.user,p.id,p.paperId,d);}
   @Post(':id/papers/:paperId/marks') @RequirePermissions('MARKS_UPDATE') marks(@Req() r:any,@Param() p:any,@Body() d:unknown){return this.service.marks(r.user,p.id,p.paperId,d);}
   @Get(':id/evidence') @RequirePermissions('REPORT_VIEW') evidence(@Req() r:any,@Param('id') id:string){return this.service.evidence(r.user,id);}
   @Post(':id/interventions') @RequirePermissions('LESSON_PLAN_MANAGE','REPORT_VIEW') intervention(@Req() r:any,@Param('id') id:string,@Body() d:unknown){return this.service.intervention(r.user,id,d);}

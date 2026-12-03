@@ -9,6 +9,7 @@ import { ReviewSyllabusDto, UploadSyllabusDto } from './syllabus.dto';
 @Controller('syllabi') @UseGuards(JwtAuthGuard,PermissionsGuard)
 export class SyllabusController {
   constructor(private readonly service:SyllabusService) {}
+  @Post('text') @RequirePermissions('LESSON_PLAN_MANAGE') text(@Req() r:any,@Body() d:any){return this.service.manual(r.user,d);}
   @Get('terms') @RequirePermissions('SUBJECT_VIEW') terms(@Req() r:any,@Query('academicYearId') y:string){return this.service.terms(r.user,y);}
   @Post('terms') @RequirePermissions('ACADEMIC_YEAR_UPDATE') createTerm(@Req() r:any,@Body() d:{academicYearId:string;name:string}){return this.service.createTerm(r.user,d.academicYearId,d.name);}
   @Post('upload') @RequirePermissions('LESSON_PLAN_MANAGE') @UseInterceptors(FileInterceptor('file',{limits:{fileSize:10*1024*1024}})) upload(@Req() r:any,@Body() d:UploadSyllabusDto,@UploadedFile() f:any){return this.service.upload(r.user,d,f);}

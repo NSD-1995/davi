@@ -1,0 +1,40 @@
+{
+  "provider": {
+    "provider": "ollama",
+    "model": "qwen3.5:4b"
+  },
+  "results": [
+    {
+      "id": "Play School-unclear-source",
+      "kind": "unclear-source",
+      "valid": false,
+      "expectedRejection": true,
+      "latencyMs": 41285,
+      "error": "AI returned invalid structured content. Reduce the scope or retry."
+    },
+    {
+      "id": "Pre-KG-unclear-source",
+      "kind": "unclear-source",
+      "valid": false,
+      "expectedRejection": true,
+      "latencyMs": 39974,
+      "error": "AI returned invalid structured content. Reduce the scope or retry."
+    },
+    {
+      "id": "LKG-unclear-source",
+      "kind": "unclear-source",
+      "valid": false,
+      "expectedRejection": true,
+      "latencyMs": 33789,
+      "error": "AI returned invalid structured content. Reduce the scope or retry."
+    },
+    {
+      "id": "UKG-unclear-source",
+      "kind": "unclear-source",
+      "valid": false,
+      "expectedRejection": true,
+      "latencyMs": 31637,
+      "error": "AI returned invalid structured content. Reduce the scope or retry."
+    }
+  ]
+}

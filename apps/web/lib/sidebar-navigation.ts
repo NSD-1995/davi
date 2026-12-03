@@ -30,6 +30,7 @@ export const schoolSidebar: SidebarGroup[] = [
   ]},
   {id:'workspace',label:'Class Workspace',direct:true,links:[{href:'/academics/workspace',label:'Class Workspace',permission:'CLASS_VIEW'}]},
   {id:'academics',label:'Academics',links:[
+    {href:'/academics/curriculum',label:'Curriculum & Teaching Resources',permission:'LESSON_PLAN_VIEW'},
     {href:'/academics/timetables',label:'Timetables',permission:'TIMETABLE_VIEW'},
     {href:'/academics/timetable-settings',label:'Timetable Settings',permission:'TIMETABLE_VIEW'},
     {href:'/academics/period-templates',label:'Period Templates',permission:'PERIOD_TEMPLATE_VIEW'},
@@ -89,6 +90,7 @@ export function sidebarDestination(path:string,query='') {
 }
 
 export const sidebarIcons:Record<string,string>={
+ '/academics/curriculum':'BookOpen',
  '/dashboard':'House','/school/profile':'Palette','/academics/academic-years':'CalendarRange','/academics/classes':'School','/academics/groups':'Shapes','/academics/subjects':'BookMarked','/people/teachers':'Presentation','/academics/assessments':'ClipboardCheck','/operations/attendance-settings':'MapPinCheck',
  '/admissions/dashboard':'ChartNoAxesCombined','/admissions/enquiries':'MessagesSquare','/admissions/applications':'FileUser','/admissions/settings':'SlidersHorizontal',
  '/people/students':'GraduationCap','/students/import-migration':'FileUp','/students/allocation':'GitFork','/students/transfers':'ArrowLeftRight','/students/promotions':'TrendingUp','/people/parents':'ContactRound',

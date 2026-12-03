@@ -13,3 +13,7 @@ private-uploads/
 .tmp/assessment/
 .codex-work/
 private-media/
+
+.tools/
+
+.tmp/studio-verification/

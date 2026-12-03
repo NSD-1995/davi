@@ -16,7 +16,7 @@ export class PermissionsGuard implements CanActivate {
     const requestedSchoolId = req.params?.schoolId;
     if (requestedSchoolId && user.schoolId && requestedSchoolId !== user.schoolId) throw new ForbiddenException('You can only access your own school.');
     const assignments = await this.prisma.userRole.findMany({
-      where: { userId: user.id },
+      where: { userId: user.id, schoolId: user.schoolId || null, role: { isActive: true, OR: [{schoolId:user.schoolId || null},{schoolId:null}] } },
       include: { role: { include: { rolePermissions: { include: { permission: true } } } } },
     });
     const roleCodes = assignments.map((item) => item.role.code);

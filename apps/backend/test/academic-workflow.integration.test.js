@@ -8,7 +8,7 @@ const {PrismaClient}=require('@prisma/client');
 const {WorkflowService}=require('../dist/academic-workflow/workflow.service');
 const {AcademicScopeService}=require('../dist/ai/academic-scope.service');
 
-test('database academic lifecycle: analyze, review, plan, teach, assess, intervene, publish parent insight', {skip:process.env.DAVI_WORKFLOW_DB_TEST!=='1',timeout:90000}, async()=>{
+test('database academic lifecycle: analyze, review, plan, teach, assess, intervene, publish parent insight', {skip:process.env.DAVI_WORKFLOW_DB_TEST!=='1',timeout:process.env.DAVI_OLLAMA_WORKFLOW_TEST==='1'?900000:90000}, async()=>{
   const db=new PrismaClient(),unique=randomUUID(),file=join(tmpdir(),`davi-workflow-${unique}.txt`),rollback=new Error('ROLLBACK_WORKFLOW_FIXTURE');
   await writeFile(file,'Unit 1: Numbers\nLesson 1: Counting\nCount ten objects\n');
   try {
@@ -17,7 +17,7 @@ test('database academic lifecycle: analyze, review, plan, teach, assess, interve
       const admin=await tx.user.create({data:{schoolId:school.id,email:`admin-${unique}@example.invalid`,passwordHash:'fixture-not-a-login',firstName:'Test',lastName:'Admin',mustChangePassword:false}});
       const user={...admin,roles:['school-admin']};
       const year=await tx.academicYear.create({data:{schoolId:school.id,name:'2026',startDate:new Date('2026-01-01'),endDate:new Date('2026-12-31')}});
-      const klass=await tx.schoolClass.create({data:{schoolId:school.id,academicYearId:year.id,name:'Class 1'}});
+      const klass=await tx.schoolClass.create({data:{schoolId:school.id,academicYearId:year.id,name:process.env.DAVI_OLLAMA_WORKFLOW_TEST==='1'?'LKG':'Class 1'}});
       const section=await tx.section.create({data:{schoolId:school.id,classId:klass.id,name:'A'}});
       const subject=await tx.subject.create({data:{schoolId:school.id,name:'Mathematics',code:'MATH'}});
       await tx.classSubject.create({data:{schoolId:school.id,academicYearId:year.id,classId:klass.id,subjectId:subject.id}});
@@ -29,11 +29,13 @@ test('database academic lifecycle: analyze, review, plan, teach, assess, interve
       const parent=await tx.parent.create({data:{userId:parentUser.id}});
       await tx.studentParent.create({data:{parentId:parent.id,studentId:child.id,canViewAcademics:true}});
       const syllabus=await tx.syllabus.create({data:{schoolId:school.id,academicYearId:year.id,classId:klass.id,subjectId:subject.id,termId:term.id,version:1,storageKey:file,fileName:'syllabus.txt',fileHash:unique,uploadedById:admin.id}});
-      const curriculum={units:[{title:'Numbers',termId:term.id,lessons:[{title:'Counting',topics:[{code:'T1',title:'Counting',subtopics:['Objects'],outcomes:['Count ten objects'],prerequisites:[],periods:1}]}]}]};
+      const curriculum={sourceSufficient:true,units:[{title:'Numbers',termId:term.id,lessons:[{title:'Counting',topics:[{code:'T1',title:'Counting',sourceEvidence:'Count ten objects',subtopics:['Objects'],outcomes:['Count ten objects'],prerequisites:[],periods:1}]}]}]};
       const lesson={title:'Count objects',objectives:['Count ten objects'],materials:['Blocks'],teachingSteps:['Model counting'],activities:['Count blocks'],assessment:'Count independently',homework:'Count household objects',differentiation:'Use tactile objects'};
-      const paper={title:'Counting practice',instructions:'Answer each question',questions:[{code:'Q1',topicCode:'T1',outcome:'Count ten objects',prompt:'Count ten blocks',answer:'Ten',marks:10,difficulty:'EASY'}]};
+      const paper={title:'Counting practice',instructions:'Answer each question',estimatedCompletionMinutes:5,parentInstructions:'Help the child count large safe objects for five minutes.',questions:[{code:'Q1',topicCode:'T1',outcome:'Count ten objects',prompt:'Count ten blocks',answer:'Ten',marks:10,difficulty:'EASY',type:'ORAL'}]};
       const summary={summary:'Counting needs further practice.',strengths:[],needsSupport:['Counting'],nextSteps:['Practice with objects'],limitations:'Based on one recorded question.'};
-      const ai={structured:async(feature,instructions,input,schema)=>({output:schema.parse(feature==='syllabus_analyzer-v1'?curriculum:feature==='teaching_lesson-v1'?lesson:feature.endsWith('_summary-v1')?summary:paper),model:'mock-no-network',promptVersion:feature,inputTokens:1,outputTokens:1})};
+      const activity={activities:[{title:'Sort large blocks',category:'SENSORIAL',grouping:'INDIVIDUAL',materials:['Large blocks'],durationMinutes:5,steps:['Sort with adult supervision'],outcomes:['Count ten objects'],safetyPrecautions:['Adult supervision; large pieces only']}]};
+      const mockedAi={structured:async(feature,instructions,input,schema)=>({output:schema.parse(feature==='syllabus_analyzer-v1'?curriculum:feature==='teaching_lesson-v1'?lesson:feature==='classroom_activities-v1'?activity:feature.endsWith('_summary-v1')?summary:paper),model:'mock-no-network',promptVersion:feature,inputTokens:1,outputTokens:1})};
+      const ai=process.env.DAVI_OLLAMA_WORKFLOW_TEST==='1'?new (require('../dist/ai/ai-provider.service').AiProviderService)():mockedAi;
       const client=new Proxy(tx,{get(target,key){return key==='$transaction'?async fn=>fn(tx):target[key];}});
       const service=new WorkflowService(client,new AcademicScopeService(client),ai);
       const created=await service.create(user,{schoolId:school.id,academicYearId:year.id,classId:klass.id,sectionId:section.id,subjectId:subject.id,syllabusId:syllabus.id,name:'Counting program'});
@@ -45,9 +47,11 @@ test('database academic lifecycle: analyze, review, plan, teach, assess, interve
       await service.updateCalendar(user,created.id,{revision:program.revision,calendar});program=await service.get(user,created.id);assert.equal(program.status,'APPROVED');
       assert.equal((await service.plan(user,created.id,{revision:program.revision,from:'2026-10-05'})).saved,true);program=await service.get(user,created.id);
       let session=program.sessions[0];await service.generateLesson(user,created.id,session.id);session=(await service.get(user,created.id)).sessions[0];
+      await service.generateActivities(user,created.id,session.id);session=(await service.get(user,created.id)).sessions[0];assert.ok(session.lessonContent.activityDetails.length);
       await service.reviewLesson(user,created.id,session.id,{revision:session.revision,content:lesson});session=(await service.get(user,created.id)).sessions[0];
       await service.approveLesson(user,created.id,session.id,{revision:session.revision});session=(await service.get(user,created.id)).sessions[0];
       assert.ok(session.lessonPlanId);assert.equal(await tx.lessonPlan.count({where:{id:session.lessonPlanId,status:'APPROVED'}}),1);
+      await service.publishLesson(user,created.id,session.id,{revision:session.revision});session=(await service.get(user,created.id)).sessions[0];assert.equal(session.lessonPublicationStatus,'PUBLISHED');
       await service.progress(user,created.id,session.id,{revision:session.revision,status:'COMPLETED',notes:'Taught using blocks'});
       let generated=await service.generatePaper(user,created.id,{kind:'HOMEWORK',topicCodes:['T1'],questionCount:1,dueDate:'2026-10-06'});
       await service.reviewPaper(user,created.id,generated.id,{revision:generated.revision,content:paper});generated=(await service.get(user,created.id)).papers[0];
@@ -66,7 +70,7 @@ test('database academic lifecycle: analyze, review, plan, teach, assess, interve
       await service.publishInsight(user,created.id,insight.id,{revision:insight.revision});const published=await service.parentInsights(parentUser,enrollment.id);assert.equal(published.length,1);assert.equal(published[0].evidence,undefined);
       await assert.rejects(service.parentInsights(admin,enrollment.id));
       throw rollback;
-    },{timeout:60000,maxWait:10000}),error=>error===rollback);
+    },{timeout:process.env.DAVI_OLLAMA_WORKFLOW_TEST==='1'?850000:60000,maxWait:10000}),error=>error===rollback);
     assert.equal(await db.school.count({where:{slug:`workflow-${unique}`}}),0,'All test records must roll back');
   } finally {await db.$disconnect();await unlink(file);}
 });

@@ -6,10 +6,12 @@ import { AcademicScopeService } from './academic-scope.service';
 import { AiProviderService } from './ai-provider.service';
 import { AiService } from './ai.service';
 import { AiController } from './ai.controller';
+import { AI_PROVIDER_TOKEN } from './providers/provider';
+import { createProvider } from './providers/provider.factory';
 
 @Module({
   imports:[JwtModule.register({secret:process.env.JWT_SECRET||'davi-super-secret-key',signOptions:{expiresIn:'7d'}})],
-  providers:[AcademicScopeService,AiProviderService,AiService,JwtAuthGuard,PermissionsGuard],
+  providers:[{provide:AI_PROVIDER_TOKEN,useFactory:()=>createProvider()},AcademicScopeService,AiProviderService,AiService,JwtAuthGuard,PermissionsGuard],
   controllers:[AiController],
   exports:[AcademicScopeService,AiProviderService],
 })
