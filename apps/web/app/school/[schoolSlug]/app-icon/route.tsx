@@ -4,8 +4,8 @@ import { safeColor } from '../../../../lib/school-brand';
 
 export const runtime = 'edge';
 export const dynamic = 'force-dynamic';
-export async function GET(request: Request, { params }: { params: { schoolSlug: string } }) {
-  const school = await getPublicSchoolIdentity(params.schoolSlug);
+export async function GET(request: Request, { params }: { params: Promise<{ schoolSlug: string }> }) {
+  const school = await getPublicSchoolIdentity((await params).schoolSlug);
   if (!school) return new Response('School unavailable', { status: 404 });
   const size = new URL(request.url).searchParams.get('size') === '192' ? 192 : 512;
   const id = school.branding?.iconId || school.branding?.logoId;

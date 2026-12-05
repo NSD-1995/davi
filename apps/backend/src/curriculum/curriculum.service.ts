@@ -16,7 +16,7 @@ export class CurriculumService {
  async access(user:any,permission='LESSON_PLAN_VIEW',client:any=this.db){
   const mappings=await client.userRole.findMany({where:{userId:user.id,schoolId:user.schoolId||null,role:{isActive:true,OR:[{schoolId:user.schoolId||null},{schoolId:null}]}},include:{role:{include:{rolePermissions:{include:{permission:true}}}}}});
   const roles=mappings.map((m:any)=>m.role.code),permissions=new Set(mappings.flatMap((m:any)=>m.role.rolePermissions.map((p:any)=>p.permission.code)));
-  const platform=!user.schoolId&&roles.includes('SUPER_ADMIN'),admin=!!user.schoolId&&roles.includes('SCHOOL_ADMIN');
+  const platform=!user.schoolId&&(roles.includes('SUPER_ADMIN')||((roles.includes('CURRICULUM_ADMIN')||roles.includes('PLATFORM_ADMIN'))&&permissions.has('platform.curriculum.manage'))),admin=!!user.schoolId&&roles.includes('SCHOOL_ADMIN');
   if(!platform&&!admin&&!permissions.has(permission))throw new ForbiddenException('Missing curriculum permission: '+permission);
   return {platform,admin,permissions};
  }
@@ -81,7 +81,7 @@ export class CurriculumService {
  }
  async adoption(user:any,adoptionId:string,permission='LESSON_PLAN_VIEW',client:any=this.db):Promise<Adoption>{
   const actor=await this.access(user,permission,client);if(!user.schoolId)throw new ForbiddenException('School account required.');
-  const a=await client.schoolCurriculum.findFirst({where:{id:adoptionId,schoolId:user.schoolId},include:{mappings:{include:{schoolClass:{select:{name:true}},section:{select:{name:true}},subject:{select:{name:true}},term:{select:{name:true}}}},version:{include:{template:true}}}});if(!a)throw new NotFoundException('School curriculum not found.');
+  const a=await client.schoolCurriculum.findFirst({where:{id:adoptionId,schoolId:user.schoolId},include:{mappings:{include:{schoolClass:{select:{name:true}},section:{select:{name:true}},subject:{select:{name:true}},term:{select:{name:true}}}},version:{include:{template:true}}}});if(!a)throw new NotFoundException('School curriculum not found.');if(a.accessRevokedAt)throw new ForbiddenException('Curriculum assignment access has been revoked.');if(a.assignedProgramCode&&!await client.schoolProgramEntitlement.findUnique({where:{schoolId_code:{schoolId:user.schoolId,code:a.assignedProgramCode}}}))throw new ForbiddenException('Educational program access is not enabled.');
   if(actor.admin)return {...a,allowedMappings:a.mappings};
   const allowed=[];for(const m of a.mappings){try{await this.scope.assert(user,{...m,academicYearId:a.academicYearId});allowed.push(m);}catch(error){if(!(error instanceof ForbiddenException))throw error;}}
   if(!allowed.length)throw new ForbiddenException('No assigned class/subject in this curriculum.');return {...a,allowedMappings:allowed};

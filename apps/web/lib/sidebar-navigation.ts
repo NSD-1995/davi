@@ -1,4 +1,21 @@
 import { permittedReportPages, reportHref, reportLocation } from './analytics-navigation';
+export function sidebarModule(href:string){
+ const path=href.split('?')[0];
+ if(path.startsWith('/academics/curriculum'))return 'ai_syllabus';
+ if(path.startsWith('/academics/ai-lesson-plans'))return 'ai_lesson_plans';
+ if(path.startsWith('/academics/assessments'))return 'assessments';
+ if(/timetable|period-template|academic.*groups/.test(path))return 'timetable';
+ if(path.startsWith('/academics/announcements')||path.startsWith('/academics/holidays-events'))return 'communication';
+ if(path.startsWith('/academics/'))return 'academic';
+ if(path.startsWith('/people/teacher-attendance')||path.startsWith('/operations/'))return 'attendance';
+ if(path.startsWith('/people/teachers'))return 'teachers';
+ if(path.startsWith('/people/staff'))return 'staff';
+ if(path.startsWith('/people/parents'))return 'parents';
+ if(path.startsWith('/people/students')||path.startsWith('/students/'))return 'students';
+ if(path.startsWith('/admissions'))return 'admissions';
+ if(path.startsWith('/reports'))return 'reports';
+ return 'school';
+}
 
 export interface SidebarLink { href: string; label: string; permission: string; all?: string[]; aliases?: string[]; icon?:string; adminOnly?:boolean }
 export interface SidebarGroup { id: string; label: string; links: SidebarLink[]; direct?:boolean }
@@ -55,7 +72,7 @@ export const schoolSidebar: SidebarGroup[] = [
   {id:'reports',label:'Reports & Analytics',links:[]},
   {id:'administration',label:'Administration',links:[{href:'/access/roles',label:'Roles & Permissions',permission:'ROLE_VIEW'}]},
 ];
-export function visibleSidebar(can:(permission:string)=>boolean, search='',admin=false):SidebarGroup[] {
+export function visibleSidebar(can:(permission:string)=>boolean, search='',admin=false,modules?:string[]):SidebarGroup[] {
   const query=search.trim().toLowerCase();
   return schoolSidebar.map(group=>{
     const links:SidebarLink[]=group.id==='reports'?permittedReportPages(can).map(page=>({href:'/reports/analytics?'+reportHref(page.views[0]),label:page.key==='overview'?'School Overview':page.label,permission:'REPORT_VIEW'})):group.links;
@@ -63,7 +80,7 @@ export function visibleSidebar(can:(permission:string)=>boolean, search='',admin
       const allowed=link.href==='/people/teacher-attendance'
         ?can('timetable.substitution.view')||(can('ATTENDANCE_VIEW')&&can('STAFF_VIEW'))
         :(!link.permission||can(link.permission))&&(!link.all||link.all.every(can));
-      return allowed&&(!link.adminOnly||admin)&&(!query||[group.label,link.label,link.href,...(link.aliases||[])].join(' ').toLowerCase().includes(query));
+      return allowed&&(!modules||modules.includes(sidebarModule(link.href)))&&(!link.adminOnly||admin)&&(!query||[group.label,link.label,link.href,...(link.aliases||[])].join(' ').toLowerCase().includes(query));
     }).map(link=>({...link,icon:link.href.startsWith('/reports/analytics?')?reportIcons[new URLSearchParams(link.href.split('?')[1]).get('view')||'overview']:sidebarIcons[link.href]}))};
   }).filter(group=>group.links.length);
 }

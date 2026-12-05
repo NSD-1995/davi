@@ -1,3 +1,7 @@
+import { readinessRelations, schoolReadiness } from '../platform/school-readiness';
+import { notifySchoolAdmins } from '../notifications/event-notifications';
+import { subscriptionForDate, subscriptionState } from '../platform/subscription-rules';
+import { dateOnly, moduleList, pageNumber, periodEnd, PRODUCT_MODULES } from '../platform/subscription-rules';
 import { slugValue } from '../school-experience/experience-rules';
 import {
   BadRequestException,
@@ -54,12 +58,15 @@ export class SchoolsService {
     return this.prisma.school.update({ where: { id: schoolId }, data: allowed });
   }
 
-  findAll() {
-    return this.prisma.school.findMany({
-      include: {
-        users: true,
-      },
-    });
+  async findAll(query:any={}) {
+    const schools=await this.prisma.school.findMany({include:{...readinessRelations,programEntitlements:{select:{code:true}},onboarding:{select:{status:true}},subscriptions:{where:{status:{not:'CANCELLED'}},orderBy:{createdAt:'desc'}},_count:{select:{users:true}}},orderBy:{createdAt:'desc'}});
+    const rows=schools.map(({subscriptions,...school})=>{const current=subscriptionForDate(subscriptions);const readiness=schoolReadiness({...school,subscriptions});const {users,academicYears,curriculumAdoptions,...publicSchool}=school;return {...publicSchool,readiness,subscriptionStatus:current?subscriptionState(current):'MISSING'};});
+    if(query.page===undefined)return rows;
+    const page=pageNumber(query.page);
+    const search=String(query.search||'').toLowerCase();
+    const filtered=rows.filter(r=>(!query.readiness||r.readiness.status===query.readiness)&&(!query.status||r.status===query.status)&&(!query.program||r.programEntitlements.some(p=>p.code===query.program))&&(!query.onboarding||r.onboarding?.status===query.onboarding)&&(!query.subscription||r.subscriptionStatus===query.subscription)&&[r.name,r.shortName,r.slug,r.email,r.phone].join(' ').toLowerCase().includes(search));
+    if(query.sort==='name')filtered.sort((a,b)=>a.name.localeCompare(b.name));
+    return {items:filtered.slice((page-1)*25,page*25),total:filtered.length,page,pageSize:25};
   }
 
   async shortNameAvailability(value: string) {
@@ -77,7 +84,7 @@ export class SchoolsService {
     const school = await this.prisma.school.findUnique({
       where: { id },
       include: {
-        users: true,
+        users: { select: { id:true,email:true,username:true,firstName:true,lastName:true,status:true } },
       },
     });
 
@@ -88,7 +95,17 @@ export class SchoolsService {
     return school;
   }
 
-  async create(data: CreateSchoolDto) {
+  async create(data: CreateSchoolDto, actorId?:string) {
+    if (!data || typeof data.name !== 'string' || typeof data.shortName !== 'string' || !Array.isArray(data.programs) || data.programs.some(code=>typeof code!=='string') || typeof data.adminEmail !== 'string' || !/^\S+@\S+\.\S+$/.test(data.adminEmail)) throw new BadRequestException('Valid school information and administrator email are required.');
+    const defaults=(await this.prisma.platformSetting.findUnique({where:{key:'subscription_defaults'}}))?.value as any || {};
+    const subscription = (data as any).subscription || {};
+    const frequency=subscription.billingFrequency || 'TRIAL';
+    if(!['TRIAL','MONTHLY','QUARTERLY','HALF_YEARLY','YEARLY','CUSTOM'].includes(frequency))throw new BadRequestException('Choose a supported subscription type.');
+    const startDate=dateOnly(subscription.startDate||new Date().toISOString().slice(0,10),'start date');
+    const endDate=frequency==='TRIAL'&&!subscription.endDate?new Date(startDate.getTime()+((defaults.trialDays||30)-1)*86400000):periodEnd(startDate,frequency,subscription.endDate);
+    const enabledModules=moduleList(subscription.enabledModules||[...PRODUCT_MODULES]);
+    const graceDays=Number(subscription.graceDays??defaults.graceDays??0);
+    if(!Number.isInteger(graceDays)||graceDays<0||graceDays>365)throw new BadRequestException('Grace period must be 0?365 days.');
     if (!data.adminEmail) {
       throw new BadRequestException('Admin email is required when creating a school');
     }
@@ -96,6 +113,7 @@ export class SchoolsService {
     if (!data.shortName?.trim()) {
       throw new BadRequestException('School short name is required for the school URL');
     }
+    const adminPhone=String(data.adminPhone||'').trim().replace(/[\s()-]/g,'');if(adminPhone&&!/^\+?[1-9]\d{9,14}$/.test(adminPhone))throw new BadRequestException('Enter a valid administrator phone number.');
     const schoolPhone = String(data.phone || '').trim().replace(/[\s()-]/g, '');
     const schoolLandline = String(data.landline || '').trim().replace(/[\s()-]/g, '');
     const validMobile = !schoolPhone || /^\+?[1-9]\d{9,14}$/.test(schoolPhone);
@@ -107,6 +125,8 @@ export class SchoolsService {
     const supported=new Set(['MONTESSORI','PRE_PRIMARY','PRIMARY','MIDDLE_SCHOOL','SECONDARY','HIGHER_SECONDARY']);
     if(!programs.length||programs.some(code=>!supported.has(code)))throw new BadRequestException('Select at least one supported school program.');
 
+    const programDefinitions=(await this.prisma.platformSetting.findUnique({where:{key:'educational_programs'}}))?.value as any;
+    if(programs.some(code=>programDefinitions?.disabledCodes?.includes(code)))throw new BadRequestException('A selected educational program is inactive for new schools.');
     const adminEmail = data.adminEmail.trim().toLowerCase();
     const existingAdmin = await this.prisma.user.findFirst({
       where: { email: adminEmail },
@@ -125,12 +145,16 @@ export class SchoolsService {
     const tempPassword = this.generateTemporaryPassword();
     const passwordHash = await bcrypt.hash(tempPassword, 10);
     const {school,adminUser}=await this.prisma.$transaction(async tx=>{
-      const school=await tx.school.create({data:{name:normalizedName,shortName:data.shortName.trim(),slug,address:data.address,city:data.city,state:data.state,country:data.country||'India',phone:schoolPhone||null,...(schoolLandline?{landline:schoolLandline}:{}),email:data.email,website:data.website,programEntitlements:{create:programs.map(code=>({code:code as any}))},onboarding:{create:{}}} as any});
-      const adminUser=await tx.user.create({data:{schoolId:school.id,email:adminEmail,username:adminEmail,passwordHash,firstName:data.adminFirstName?.trim()||'School',lastName:data.adminLastName?.trim()||'Admin',phone:schoolPhone||null,mustChangePassword:true}});
+      const school=await tx.school.create({data:{name:normalizedName,shortName:data.shortName.trim(),slug,postalCode:data.postalCode,contactPerson:data.contactPerson,address:data.address,city:data.city,state:data.state,country:data.country||'India',phone:schoolPhone||null,...(schoolLandline?{landline:schoolLandline}:{}),email:data.email,website:data.website,programEntitlements:{create:programs.map(code=>({code:code as any}))},onboarding:{create:{}}} as any});
+      const adminUser=await tx.user.create({data:{schoolId:school.id,email:adminEmail,username:adminEmail,passwordHash,firstName:data.adminFirstName?.trim()||'School',lastName:data.adminLastName?.trim()||'Admin',phone:adminPhone||schoolPhone||null,mustChangePassword:true}});
       const schoolAdminRole=await tx.role.create({data:{schoolId:school.id,name:'School Admin',code:'SCHOOL_ADMIN',isSystem:true}});
       const permissions=await tx.permission.findMany({select:{id:true}});
       if(permissions.length)await tx.rolePermission.createMany({data:permissions.map(permission=>({roleId:schoolAdminRole.id,permissionId:permission.id})),skipDuplicates:true});
       await tx.userRole.create({data:{userId:adminUser.id,roleId:schoolAdminRole.id,schoolId:school.id}});
+      const plan=await tx.subscriptionPlan.upsert({where:{code:'BASIC'},update:{},create:{code:'BASIC',name:'Core access',features:[...PRODUCT_MODULES],monthlyAmount:0,quarterlyAmount:0,yearlyAmount:0}});
+      await tx.schoolSubscription.create({data:{schoolId:school.id,planId:plan.id,billingFrequency:frequency,status:frequency==='TRIAL'?'TRIAL':'ACTIVE',startDate,endDate,currentPeriodStart:startDate,currentPeriodEnd:endDate,enabledModules,graceDays,priceSnapshot:{planCode:plan.code,features:enabledModules}}});
+      await notifySchoolAdmins(tx,school.id,'SCHOOL_WELCOME',school.id,'Welcome to DAVI','Your school workspace is ready. Complete onboarding to configure academic operations.');
+      await tx.auditLog.create({data:{schoolId:school.id,actorId:actorId||null,method:'POST',path:'/schools',action:'SCHOOL_CREATED',entityType:'School',entityId:school.id,metadata:{programs,subscriptionType:frequency}}});
       return {school,adminUser};
     });
 
@@ -174,7 +198,7 @@ export class SchoolsService {
     return accountCreationPassword();
   }
 
-  async update(id: string, data: UpdateSchoolDto) {
+  async update(id: string, data: UpdateSchoolDto, actorId?:string) {
     await this.findOne(id);
 
     return this.prisma.school.update({
@@ -186,7 +210,7 @@ export class SchoolsService {
   async remove(id: string) {
     await this.findOne(id);
 
-    return this.prisma.school.delete({ where: { id } });
+    throw new BadRequestException('School deletion is disabled. Archive the school to preserve academic data.');
   }
 
   async findSchoolStudents(schoolId: string) {

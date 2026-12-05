@@ -1,0 +1,19 @@
+0 verbose cli C:\Program Files\nodejs\node.exe C:\Program Files\nodejs\node_modules\npm\bin\npm-cli.js
+1 info using npm@11.13.0
+2 info using node@v24.16.0
+3 silly config load:file:C:\Program Files\nodejs\node_modules\npm\npmrc
+4 silly config load:file:D:\Project-DAVI\.npmrc
+5 silly config load:file:C:\Users\rajdi\.npmrc
+6 silly config load:file:C:\Users\rajdi\AppData\Roaming\npm\etc\npmrc
+7 verbose title npm view body-parser version
+8 verbose argv "view" "body-parser" "version" "--cache" "D:\\Project-DAVI\\.tmp\\npm-cache"
+9 verbose logfile logs-max:10 dir:D:\Project-DAVI\.tmp\npm-cache\_logs\2026-12-03T16_57_26_855Z-
+10 verbose logfile D:\Project-DAVI\.tmp\npm-cache\_logs\2026-12-03T16_57_26_855Z-debug-0.log
+11 silly logfile done cleaning log files
+12 http fetch GET 200 https://registry.npmjs.org/body-parser 228ms (cache revalidated)
+13 verbose cwd D:\Project-DAVI
+14 verbose os Windows_NT 10.0.26200
+15 verbose node v24.16.0
+16 verbose npm  v11.13.0
+17 verbose exit 0
+18 info ok

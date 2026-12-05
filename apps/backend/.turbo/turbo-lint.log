@@ -1,0 +1,4 @@
+
+> @davi/backend@0.1.0 lint
+> eslint src/auth src/platform src/notifications src/schools src/curriculum/platform-assignment.ts
+

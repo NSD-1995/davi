@@ -86,15 +86,15 @@ export class SchoolsController {
   @Post()
   @UseGuards(JwtAuthGuard, RolesGuard)
   @RequireRoles('super-admin')
-  create(@Body() dto: CreateSchoolDto) {
-    return this.schoolsService.create(dto);
+  create(@Req() req:any, @Body() dto: CreateSchoolDto) {
+    return this.schoolsService.create(dto, req.user.id);
   }
 
   @Get()
   @UseGuards(JwtAuthGuard, RolesGuard)
   @RequireRoles('super-admin')
-  findAll() {
-    return this.schoolsService.findAll();
+  findAll(@Req() req:any) {
+    return this.schoolsService.findAll(req.query);
   }
 
   @Get('short-name-availability')
@@ -114,8 +114,8 @@ export class SchoolsController {
   @Patch(':id')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @RequireRoles('super-admin')
-  update(@Param('id') id: string, @Body() dto: UpdateSchoolDto) {
-    return this.schoolsService.update(id, dto);
+  update(@Req() req:any,@Param('id') id: string, @Body() dto: UpdateSchoolDto) {
+    return this.schoolsService.update(id, dto, req.user.id);
   }
 
   @Delete(':id')

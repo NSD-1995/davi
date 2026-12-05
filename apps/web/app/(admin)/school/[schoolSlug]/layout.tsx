@@ -1,10 +1,10 @@
 import type { ReactNode } from 'react';
 import { getPublicSchoolIdentity, schoolMetadata, siteOrigin } from '../../../../lib/school-metadata';
 
-export async function generateMetadata({ params }: { params: { schoolSlug: string } }) {
-  const school = await getPublicSchoolIdentity(params.schoolSlug);
+export async function generateMetadata({ params }: { params: Promise<{ schoolSlug: string }> }) {
+  const school = await getPublicSchoolIdentity((await params).schoolSlug);
   return {
-    ...schoolMetadata(siteOrigin(), school, params.schoolSlug),
+    ...schoolMetadata(await siteOrigin(), school, (await params).schoolSlug),
     title: school ? `${school.name} School Workspace` : 'School Workspace',
   };
 }

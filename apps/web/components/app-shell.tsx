@@ -6,7 +6,7 @@ import {NotificationBell} from './notification-bell';
 import Link from '../lib/school-navigation';
 import { SidebarNavigation } from './sidebar-navigation';
 import { AcademicBreadcrumbs } from './academic-breadcrumbs';
-import { ChevronLeft, ChevronRight, X, School, Heart, LogOut, Menu, LayoutDashboard, CreditCard, ReceiptText, Sparkles, UsersRound, LifeBuoy, ChartNoAxesCombined, Settings } from 'lucide-react';
+import { ChevronLeft, ChevronRight, X, School, Heart, LogOut, Menu, LayoutDashboard, CreditCard, Bell, ReceiptText, Sparkles, UsersRound, LifeBuoy, ChartNoAxesCombined, Settings } from 'lucide-react';
 import { usePathname } from '../lib/school-navigation';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { isSuperAdmin, useAuth } from '../lib/auth-context';
@@ -37,7 +37,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const identity=<><span className="shell-school-logo">{logo?<img src={logo} alt={`${label} logo`} onError={()=>setFailedLogo(logo)}/>:<span>{platformAdmin?'D':(school?.shortName?.trim()||label.slice(0,2).toUpperCase())}</span>}</span><span className="shell-school-name"><strong>{label}</strong><small>{platformAdmin?'Platform administration':'School workspace'}</small></span></>;
 
   const name = `${session?.user.firstName || ''} ${session?.user.lastName || ''}`.trim();
-  return <SchoolTheme><div className={`app-shell ${compact ? 'sidebar-compact' : ''}`}><a className="skip-link" href="#main-content">Skip to content</a>
+  return <SchoolTheme><div className={`app-shell ${compact ? 'sidebar-compact' : ''} ${platformAdmin ? 'platform-shell' : ''}`}><a className="skip-link" href="#main-content">Skip to content</a>
     {open && <button className="scrim" onClick={() => setOpen(false)} aria-label="Close navigation" />}
     <aside ref={sidebarRef} id="primary-sidebar" aria-label="Main navigation" onKeyDown={e => { if(e.key === 'Escape') setOpen(false);
       if(open && e.key === 'Tab') {
@@ -56,12 +56,18 @@ export function AppShell({ children }: { children: ReactNode }) {
       </footer>
     </aside>
     <NotificationBell/><div className="main-column">
+      {platformAdmin&&<header className="platform-topbar"><nav aria-label="Workspace breadcrumb"><span>DAVI workspace</span><ChevronRight size={14}/><strong>{({dashboard:"Dashboard",schools:"Schools",people:"People",subscriptions:"Subscriptions","curriculum-studio":"Curriculum Studio",notifications:"Notifications",support:"Support",settings:"Settings"} as Record<string,string>)[path.split("/")[2]]||"Platform"}</strong></nav><a href="/davi/settings?tab=Account%20and%20Security" className="platform-topbar-account"><span className="platform-topbar-avatar">{(session?.user.firstName?.[0]||"A").toUpperCase()}</span><span>{name||"Administrator"}<small>Platform administrator</small></span></a></header>}
       <header className="shell-mobile-header"><button className="icon-button" aria-label="Open navigation" aria-expanded={open} aria-controls="primary-sidebar" onClick={()=>setOpen(true)}><Menu size={22}/></button><div className="shell-mobile-identity">{identity}</div></header>
       <main id="main-content" className={`content ${path.startsWith('/academics/') || path.startsWith('/people/teachers') || path.startsWith('/admissions') || path.startsWith('/students/') ? 'academics-content' : ''}`}><AcademicBreadcrumbs/>{children}</main>
     </div>
   </div></SchoolTheme>;
 }
 
-function PlatformNavigation({path,close}:{path:string;close:()=>void}){const items=[
-  ['Dashboard','/davi/dashboard',LayoutDashboard],['Schools','/davi/schools',School],['Subscriptions','/davi/subscriptions',CreditCard],['Billing & payments','/davi/billing',ReceiptText],['Curriculum Studio','/davi/curriculum-studio',Sparkles],['AI & usage','/davi/usage',Sparkles],['Platform users','/davi/users',UsersRound],['Requests & support','/davi/support',LifeBuoy],['Analytics & reports','/davi/reports',ChartNoAxesCombined],['Settings','/davi/settings',Settings],
-] as const;return <nav aria-label="Platform navigation"><div className="nav-group"><p>Platform</p>{items.map(([label,href,Icon])=><Link key={label} href={href} aria-current={path==='/davi/dashboard'&&label==='Dashboard'?'page':undefined} onClick={close}><Icon size={18}/><span className="nav-label">{label}</span></Link>)}</div></nav>}
+function PlatformNavigation({path,close}:{path:string;close:()=>void}) {
+ const groups = [
+  {title:'Platform',items:[['Dashboard','/davi/dashboard',LayoutDashboard],['Schools','/davi/schools',School],['People','/davi/people',UsersRound],['Subscriptions','/davi/subscriptions',CreditCard]]},
+  {title:'Operations',items:[['Curriculum Studio','/davi/curriculum-studio',Sparkles],['Notifications','/davi/notifications',Bell],['Support','/davi/support',LifeBuoy]]},
+  {title:'System',items:[['Settings','/davi/settings',Settings]]}
+ ] as const;
+ return <nav aria-label="Platform navigation">{groups.map(group=><div className="nav-group" key={group.title}><p>{group.title}</p>{group.items.map(([label,href,Icon])=><Link key={href} href={href} aria-current={path===href||path.startsWith(href+'/')?'page':undefined} onClick={close}><Icon size={18}/><span className="nav-label">{label}</span></Link>)}</div>)}</nav>;
+}

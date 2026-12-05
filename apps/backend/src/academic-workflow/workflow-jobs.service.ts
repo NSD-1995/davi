@@ -1,4 +1,5 @@
-﻿import { BadRequestException, ConflictException, Injectable, Logger, NotFoundException, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
+import { currentSubscription, subscriptionState, requireModule, workflowModule } from '../platform/subscription-rules';
+import { BadRequestException, ConflictException, Injectable, Logger, NotFoundException, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { createHash } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { AiProviderService, setting } from '../ai/ai-provider.service';
@@ -13,6 +14,7 @@ export class WorkflowJobsService implements OnModuleInit, OnModuleDestroy {
   private readonly handlers=new Map<string,(job:any,user:any)=>Promise<any>>();
   registerHandler(feature:string,handler:(job:any,user:any)=>Promise<any>){if(feature==='WORKFLOW_JOB'||this.handlers.has(feature))throw new Error('Duplicate AI queue handler.');this.handlers.set(feature,handler);}
   async enqueueTask(user:any,feature:string,input:any){
+    requireModule(user,'ai_syllabus');
     if(!this.handlers.has(feature))throw new BadRequestException('Generation handler is unavailable.');
     const config=this.provider.configuration,schoolId=user.schoolId||null;
     const cacheKey=createHash('sha256').update(JSON.stringify({schoolId,userId:user.id,feature,input,config,prompt:'curriculum-studio-v1'})).digest('hex');
@@ -27,6 +29,7 @@ export class WorkflowJobsService implements OnModuleInit, OnModuleDestroy {
   onModuleInit(){this.timer=setInterval(()=>void this.tick().catch(()=>this.logger.error('Academic AI queue processing failed. Check database availability.')),1000);this.timer.unref();}
   onModuleDestroy(){if(this.timer)clearInterval(this.timer);}
   async enqueue(user:any,programId:string,action:WorkflowAction,body:any,sessionId?:string){
+    requireModule(user,workflowModule(action,body));
     const program=await this.workflow.get(user,programId);
     if(action!=='ANALYZE'&&program.status!=='APPROVED')throw new ConflictException('Approve the curriculum before generating downstream content.');
     const config=this.provider.configuration;
@@ -43,9 +46,9 @@ export class WorkflowJobsService implements OnModuleInit, OnModuleDestroy {
     });
   }
   private summary(job:any){return {id:job.id,action:(job.input as any)?.action,provider:job.provider,model:job.model,status:job.generationStatus,error:job.error,createdAt:job.createdAt,finishedAt:job.finishedAt,durationMs:job.durationMs,output:job.output};}
-  private async owned(user:any,id:string){const job=await this.db.aiGeneration.findFirst({where:{id,schoolId:user.schoolId,userId:user.id,feature:'WORKFLOW_JOB'}});if(!job)throw new NotFoundException('Generation request not found.');return job;}
+  private async owned(user:any,id:string){const job=await this.db.aiGeneration.findFirst({where:{id,schoolId:user.schoolId,userId:user.id,feature:'WORKFLOW_JOB'}});if(!job)throw new NotFoundException('Generation request not found.');requireModule(user,workflowModule((job.input as any)?.action,(job.input as any)?.body));return job;}
   async get(user:any,id:string){return this.summary(await this.owned(user,id));}
-  async history(user:any,programId:string){await this.workflow.get(user,programId);return (await this.db.aiGeneration.findMany({where:{schoolId:user.schoolId,userId:user.id,feature:'WORKFLOW_JOB',input:{path:['programId'],equals:programId}},orderBy:{createdAt:'desc'},take:30})).map(j=>this.summary(j));}
+  async history(user:any,programId:string){await this.workflow.get(user,programId);return (await this.db.aiGeneration.findMany({where:{schoolId:user.schoolId,userId:user.id,feature:'WORKFLOW_JOB',input:{path:['programId'],equals:programId}},orderBy:{createdAt:'desc'},take:30})).filter(j=>!user.schoolId||!Array.isArray(user.enabledModules)||user.enabledModules.includes(workflowModule((j.input as any)?.action,(j.input as any)?.body))).map(j=>this.summary(j));}
   async cancel(user:any,id:string){await this.owned(user,id);const result=await this.db.aiGeneration.updateMany({where:{id,generationStatus:'PENDING'},data:{generationStatus:'FAILED',error:'Cancelled before processing.',finishedAt:new Date()}});if(!result.count)throw new ConflictException('Only queued requests can be cancelled. Processing requests must finish or time out.');return this.get(user,id);}
   async retry(user:any,id:string){const job=await this.owned(user,id);if(job.generationStatus!=='FAILED')throw new BadRequestException('Only failed requests can be retried.');const input=job.input as any;return this.enqueue(user,input.programId,input.action,input.body,input.sessionId||undefined);}
   async tick(){
@@ -69,7 +72,16 @@ export class WorkflowJobsService implements OnModuleInit, OnModuleDestroy {
           const roles=user.roles.map(r=>r.role.code),grants=new Set(user.roles.flatMap(r=>r.role.rolePermissions.map(p=>p.permission.code)));
           const required=input.action==='PAPER'?(input.body?.kind==='HOMEWORK'?'HOMEWORK_MANAGE':'EXAM_CREATE'):'LESSON_PLAN_MANAGE';
           if(job.feature==='WORKFLOW_JOB'&&!roles.includes('SCHOOL_ADMIN')&&!grants.has(required))throw new Error('Generation permission was revoked.');
-          const actor={...user,roles};
+          let enabledModules:string[]|undefined;
+          if(job.schoolId){
+            const school=await tx.school.findUnique({where:{id:job.schoolId},select:{status:true}});
+            if(school?.status!=='ACTIVE')throw new Error('School access is suspended.');
+            const subscription=await currentSubscription(tx,job.schoolId);
+            if(!subscription||!['ACTIVE','TRIAL','GRACE_PERIOD'].includes(subscriptionState(subscription)))throw new Error('Subscription expired or inactive.');
+            enabledModules=Array.isArray(subscription.enabledModules)?subscription.enabledModules as string[]:[];
+          }
+          const actor={...user,roles,enabledModules};
+          requireModule(actor,job.feature==='WORKFLOW_JOB'?workflowModule(input.action,input.body):'ai_syllabus');
           if(job.feature!=='WORKFLOW_JOB'){
             const handler=this.handlers.get(job.feature);if(!handler)throw new BadRequestException('Generation handler is unavailable.');
             const output=await handler(job,actor);

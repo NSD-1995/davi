@@ -51,11 +51,15 @@ enum SubscriptionPlanCode {
   PREMIUM
 }
 enum BillingFrequency {
+  TRIAL
+  HALF_YEARLY
+  CUSTOM
   MONTHLY
   QUARTERLY
   YEARLY
 }
 enum SubscriptionStatus {
+  SCHEDULED
   TRIAL
   ACTIVE
   GRACE_PERIOD
@@ -92,6 +96,9 @@ enum PlatformSupportPriority {
 }
 
 model School {
+ postalCode String?
+ contactPerson String?
+  status String @default("ACTIVE")
   curriculumAdoptions SchoolCurriculum[]
   dailyActivities DailyActivity[]
   parentQueries ParentQuery[]
@@ -190,6 +197,8 @@ model SubscriptionPlan {
 }
 
 model SchoolSubscription {
+  graceDays Int @default(0)
+  enabledModules Json @default("[]")
   id                  String              @id @default(uuid())
   schoolId            String
   planId              String
@@ -251,6 +260,8 @@ model SubscriptionPayment {
 }
 
 model PlatformSupportTicket {
+  category String @default("GENERAL")
+  resolutionNotes String?
   id          String                  @id @default(uuid())
   schoolId    String?
   school      School?                 @relation(fields:[schoolId], references:[id], onDelete:SetNull)
@@ -345,6 +356,7 @@ model RolePermission {
 }
 
 model User {
+  sessionVersion Int @default(0)
   assignedParentQueries ParentQuery[]
   parentQueryMessages ParentQueryMessage[]
  ownedMedia MediaAsset[] @relation("MediaOwner")
@@ -356,6 +368,8 @@ model User {
   @@unique([schoolId, username])
   @@index([email])
   @@index([username])
+  @@index([createdAt, id])
+  @@index([status, createdAt])
   id                 String     @id @default(uuid())
   schoolId           String?
   school             School?    @relation(fields: [schoolId], references: [id], onDelete: Cascade)
@@ -1608,6 +1622,16 @@ model SchoolEvent {
 }
 
 model Notification {
+  deliveryAttempts NotificationDeliveryAttempt[]
+  eventType String @default("MANUAL")
+  templateId String?
+  attempts Int @default(0)
+  nextAttemptAt DateTime @default(now())
+  lockedAt DateTime?
+  failureReason String?
+  providerMessageId String?
+  deliveredAt DateTime?
+
   id          String    @id @default(uuid())
   schoolId    String
   recipientId String?
@@ -1623,6 +1647,7 @@ model Notification {
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
 
+  @@index([status, nextAttemptAt])
   @@unique([schoolId, dedupeKey])
   @@index([schoolId, recipientId, status])
 }
@@ -2242,6 +2267,8 @@ model CurriculumReview {
  @@index([versionId,revision])
 }
 model SchoolCurriculum {
+ assignedProgramCode SchoolProgramCode?
+ accessRevokedAt DateTime?
  lock CurriculumLock?
  instructionalPlans CurriculumInstructionalPlan[]
   sourceDocuments CurriculumSourceDocument[]
@@ -2443,3 +2470,28 @@ model CurriculumSourceDocument {
  @@unique([adoptionId,syllabusId])
  @@index([schoolId,syllabusId])
 }
+
+model NotificationTemplate {
+ id String @id @default(uuid())
+ code String @unique
+ category String
+ subject String
+ body String
+ variables String[]
+ isActive Boolean @default(true)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+}
+
+model NotificationDeliveryAttempt {
+ id String @id @default(uuid())
+ notificationId String
+ notification Notification @relation(fields:[notificationId],references:[id],onDelete:Restrict)
+ number Int
+ status String
+ failureReason String?
+ providerMessageId String?
+ createdAt DateTime @default(now())
+ @@unique([notificationId,number])
+}
+

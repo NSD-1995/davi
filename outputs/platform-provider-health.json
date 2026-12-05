@@ -1,0 +1,7 @@
+{
+  "textProvider": "ollama",
+  "textModel": "qwen3.5:4b",
+  "textAvailable": true,
+  "imageProviderAvailable": false,
+  "emailConfigured": false
+}

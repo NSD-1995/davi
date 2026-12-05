@@ -1,0 +1,12 @@
+ALTER TYPE "BillingFrequency" ADD VALUE IF NOT EXISTS 'TRIAL';
+ALTER TYPE "BillingFrequency" ADD VALUE IF NOT EXISTS 'HALF_YEARLY';
+ALTER TYPE "BillingFrequency" ADD VALUE IF NOT EXISTS 'CUSTOM';
+ALTER TYPE "SubscriptionStatus" ADD VALUE IF NOT EXISTS 'SCHEDULED';
+ALTER TABLE "School" ADD COLUMN "status" TEXT NOT NULL DEFAULT 'ACTIVE';
+ALTER TABLE "User" ADD COLUMN "sessionVersion" INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE "SchoolSubscription" ADD COLUMN "graceDays" INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE "SchoolSubscription" ADD COLUMN "enabledModules" JSONB NOT NULL DEFAULT '[]';
+UPDATE "SchoolSubscription" SET "enabledModules" = COALESCE("priceSnapshot"->'features', '[]'::jsonb);
+ALTER TABLE "SchoolSubscription" ADD CONSTRAINT "subscription_grace_range" CHECK ("graceDays" BETWEEN 0 AND 365);
+ALTER TABLE "SchoolSubscription" ADD CONSTRAINT "subscription_date_range" CHECK ("endDate" IS NULL OR "endDate" >= "startDate");
+CREATE INDEX "School_status_createdAt_idx" ON "School"("status", "createdAt");

@@ -1,3 +1,5 @@
+import { assignPublished, assignmentOptions } from './platform-assignment';
+import { notifySchoolAdmins } from '../notifications/event-notifications';
 import { BadRequestException,Body, Controller, Get, Param, Patch, Post, Query, Req, Res,UseGuards } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { CurriculumService } from './curriculum.service';
@@ -18,6 +20,9 @@ export class CurriculumController {
  @Post('instructional-plans/:id/approve') approvePlan(@Req() r:any,@Param('id') id:string,@Body() body:unknown){return this.execution.approvePlan(r.user,id,body);}
  @Get('instructional-plans/:id/sections/:sectionId') workspace(@Req() r:any,@Param() p:any){return this.execution.workspace(r.user,p.id,p.sectionId);}
  @Post('instructional-plans/:id/sections/:sectionId') progress(@Req() r:any,@Param() p:any,@Body() body:unknown){return this.execution.progress(r.user,p.id,p.sectionId,body);}
+ @Get('assignments')assignments(@Req()r:any,@Query('schoolId')schoolId?:string){return assignmentOptions(this.service,r.user,schoolId);}
+ @Post('assignments')assign(@Req()r:any,@Body()body:unknown){return assignPublished(this.service,r.user,body);}
+ @Post('assignments/:id/revoke')async revoke(@Req()r:any,@Param('id')id:string,@Body()body:any){await this.service.platform(r.user);if(!String(body.reason||'').trim())throw new BadRequestException('A revocation reason is required.');return this.service.db.$transaction(async tx=>{const row=await tx.schoolCurriculum.findUnique({where:{id}});if(!row)throw new BadRequestException('Assignment not found.');await tx.schoolCurriculum.update({where:{id},data:{status:'ARCHIVED',accessRevokedAt:new Date()}});await tx.auditLog.create({data:{schoolId:row.schoolId,actorId:r.user.id,action:'CURRICULUM_ASSIGNMENT_REVOKED',method:'POST',path:'/curriculum/assignments',entityType:'SchoolCurriculum',entityId:id,metadata:{reason:body.reason}}});await notifySchoolAdmins(tx,row.schoolId,'CURRICULUM_REVOKED',id,'Curriculum access revoked','DAVI revoked a curriculum assignment. Your school records are preserved.');return {revoked:true};});}
  @Get('templates') templates(@Req() r:any){return this.service.templates(r.user);}
  @Get('reviewers') reviewers(@Req() r:any){return this.service.reviewerCandidates(r.user);}
  @Post('templates') create(@Req() r:any,@Body() body:unknown){return this.service.createTemplate(r.user,body);}

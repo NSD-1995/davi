@@ -1,3 +1,4 @@
+import { Prisma } from '@prisma/client';
 import { BadRequestException,ConflictException,Injectable,NotFoundException,OnModuleInit } from '@nestjs/common';
 import { z } from 'zod';
 import { createHash } from 'crypto';
@@ -168,7 +169,17 @@ export class StudioWorkflowService implements OnModuleInit {
   const created:string[]=[];try{
    const files:Array<{book:typeof books[number];key:string;pdfChecksum:string;manifest:BookManifest;navigation:{pages:number;chapters:Array<{title:string;page:number}>}}>=[];for(const book of books){const manifest=bookManifest.parse(JSON.parse(book.body));for(const ref of manifest.resources){const resource=state.resources.find(r=>r.id===ref.id);if(!resource||!['APPROVED','PUBLISHED'].includes(resource.status)||hash(resource.body)!==ref.hash||ref.media.some(m=>!resource.media.some(a=>a.id===m.id&&a.fingerprint===m.fingerprint)))throw new ConflictException('Book manifest contains stale or unapproved resources. Assemble a new edition.');}if(manifest.missing.length)throw new ConflictException('Book has missing content. Assemble a complete edition.');const key=randomUUID()+'.pdf';const pdf=await this.render(version,manifest,true),navigation=await bookNavigation(pdf);await this.storage.put(key,pdf);created.push(key);files.push({book,key,manifest,navigation,pdfChecksum:createHash('sha256').update(pdf).digest('hex')});}
    return await this.db.$transaction(async tx=>{
-    await this.curriculum.platform(user,tx);const referenced=[...new Set(books.flatMap(b=>bookManifest.parse(JSON.parse(b.body)).resources.map(r=>r.id)))];if(await tx.curriculumResource.count({where:{id:{in:referenced},versionId,status:{in:['APPROVED','PUBLISHED']}}})!==referenced.length)throw new ConflictException('Resource approvals changed during publication. Review a fresh book edition.');
+    await this.curriculum.platform(user,tx);const referenced=[...new Set(books.flatMap(b=>bookManifest.parse(JSON.parse(b.body)).resources.map(r=>r.id)))];
+    // Recheck the exact selected editions and pinned resources after rendering, under row locks.
+    const lockedIds=[...new Set([...books.map(b=>b.id),...referenced])].sort();
+    await tx.$queryRaw`SELECT id FROM "CurriculumResource" WHERE id IN (${Prisma.join(lockedIds)}) ORDER BY id FOR UPDATE`;
+    const currentRows=await tx.curriculumResource.findMany({where:{id:{in:lockedIds},versionId},include:{media:true}}),currentById=new Map(currentRows.map(r=>[r.id,r]));
+    for(const file of files){
+      const currentBook=currentById.get(file.book.id);
+      if(!currentBook||currentBook.status!=='APPROVED'||currentBook.revision!==file.book.revision||hash(currentBook.body)!==hash(file.book.body))throw new ConflictException('Book approval changed during publication. Select a fresh approved edition.');
+      for(const ref of file.manifest.resources){const current=currentById.get(ref.id);if(!current||!['APPROVED','PUBLISHED'].includes(current.status)||hash(current.body)!==ref.hash||ref.media.some(m=>!current.media.some(a=>a.id===m.id&&a.fingerprint===m.fingerprint)))throw new ConflictException('Resource approvals changed during publication. Review a fresh book edition.');}
+    }
+
     for(const file of files){const links=await tx.curriculumBookResource.findMany({where:{bookId:file.book.id}});if(links.length!==file.manifest.resources.length||file.manifest.resources.some(ref=>!links.some(link=>link.resourceId===ref.id)))throw new ConflictException('Book resource references are incomplete. Assemble a fresh edition.');}
     const approved=await tx.curriculumReview.findFirst({where:{versionId,revision:d.revision-1,decision:'APPROVE',qualifiedEducator:true}});if(!approved)throw new ConflictException('Qualified educator index approval required.');
     const changed=await tx.curriculumVersion.updateMany({where:{id:versionId,status:'APPROVED',revision:d.revision},data:{status:'PUBLISHED',publishedAt:new Date(),revision:{increment:1}}});if(!changed.count)throw new ConflictException('Curriculum changed during publication.');

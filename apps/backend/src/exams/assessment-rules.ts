@@ -26,7 +26,7 @@ export const assessmentConfigSchema=z.object({
 });
 export type AssessmentConfig=z.infer<typeof assessmentConfigSchema>;
 export function subjectAssessment(config:AssessmentConfig,subjectId:string):AssessmentConfig{const override=config.subjectOverrides?.find(s=>s.subjectId===subjectId);return override?{...config,components:override.components,passPercent:override.passPercent===undefined?config.passPercent:override.passPercent}:config;}
-export const recordSchema=z.object({enrollmentId:label,state:z.enum(['PRESENT','ABSENT','EXEMPT']).default('PRESENT'),scores:z.record(z.number().finite().min(0)).default({}),grade:z.string().max(200).optional(),remarks:z.string().max(2000).default('')}).strict();
+export const recordSchema=z.object({enrollmentId:label,state:z.enum(['PRESENT','ABSENT','EXEMPT']).default('PRESENT'),scores:z.record(z.string(), z.number().finite().min(0)).default({}),grade:z.string().max(200).optional(),remarks:z.string().max(2000).default('')}).strict();
 export function parseAssessment<T extends z.ZodTypeAny>(schema:T,value:unknown):z.output<T>{const r=schema.safeParse(value);if(!r.success)throw new BadRequestException(r.error.issues.map(i=>i.path.join('.')+': '+i.message).join('; '));return r.data;}
 const round=(n:number)=>Math.round((n+Number.EPSILON)*100)/100;
 export function calculateDraftAssessment(config:AssessmentConfig,record:z.infer<typeof recordSchema>){

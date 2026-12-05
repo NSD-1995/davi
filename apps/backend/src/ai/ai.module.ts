@@ -1,3 +1,4 @@
+import { jwtSecret } from '../auth/jwt-config';
 import { Module } from '@nestjs/common';
 import { JwtModule } from '@nestjs/jwt';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
@@ -10,7 +11,7 @@ import { AI_PROVIDER_TOKEN } from './providers/provider';
 import { createProvider } from './providers/provider.factory';
 
 @Module({
-  imports:[JwtModule.register({secret:process.env.JWT_SECRET||'davi-super-secret-key',signOptions:{expiresIn:'7d'}})],
+  imports:[JwtModule.register({secret:jwtSecret,signOptions:{expiresIn:'7d'}})],
   providers:[{provide:AI_PROVIDER_TOKEN,useFactory:()=>createProvider()},AcademicScopeService,AiProviderService,AiService,JwtAuthGuard,PermissionsGuard],
   controllers:[AiController],
   exports:[AcademicScopeService,AiProviderService],

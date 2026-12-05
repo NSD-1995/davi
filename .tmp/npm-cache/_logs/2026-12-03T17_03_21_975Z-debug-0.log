@@ -1,0 +1,31 @@
+0 verbose cli C:\Program Files\nodejs\node.exe C:\Program Files\nodejs\node_modules\npm\bin\npm-cli.js
+1 info using npm@11.13.0
+2 info using node@v24.16.0
+3 silly config load:file:C:\Program Files\nodejs\node_modules\npm\npmrc
+4 silly config load:file:D:\Project-DAVI\.tmp\package-tools\.npmrc
+5 silly config load:file:C:\Users\rajdi\.npmrc
+6 silly config load:file:D:\Project-DAVI\.tmp\package-tools\etc\npmrc
+7 verbose title npm install npm@12.2.3
+8 verbose argv "install" "--prefix" "D:\\Project-DAVI\\.tmp\\package-tools" "--no-package-lock" "--ignore-scripts" "npm@12.2.3" "--cache" "D:\\Project-DAVI\\.tmp\\npm-cache" "--fetch-timeout" "30000" "--fetch-retries" "1"
+9 verbose logfile logs-max:10 dir:D:\Project-DAVI\.tmp\npm-cache\_logs\2026-12-03T17_03_21_975Z-
+10 verbose logfile D:\Project-DAVI\.tmp\npm-cache\_logs\2026-12-03T17_03_21_975Z-debug-0.log
+11 silly logfile start cleaning logs, removing 1 files
+12 silly packumentCache heap:4496293888 maxSize:1124073472 maxEntrySize:562036736
+13 silly logfile done cleaning log files
+14 silly idealTree buildDeps
+15 silly fetch manifest npm@12.2.3
+16 silly packumentCache full:https://registry.npmjs.org/npm cache-miss
+17 http fetch GET 200 https://registry.npmjs.org/npm 2101ms (cache miss)
+18 silly packumentCache full:https://registry.npmjs.org/npm set size:undefined disposed:false
+19 silly placeDep ROOT npm@12.2.3 OK for:  want: 12.2.3
+20 silly reify moves {}
+21 http cache npm@https://registry.npmjs.org/npm/-/npm-12.2.3.tgz 0ms (cache hit)
+22 silly tarball no local data for npm@https://registry.npmjs.org/npm/-/npm-12.2.3.tgz. Extracting by manifest.
+23 http fetch GET 200 https://registry.npmjs.org/npm/-/npm-12.2.3.tgz 1680ms (cache miss)
+24 silly ADD node_modules/npm
+25 verbose cwd D:\Project-DAVI
+26 verbose os Windows_NT 10.0.26200
+27 verbose node v24.16.0
+28 verbose npm  v11.13.0
+29 verbose exit 0
+30 info ok

@@ -1,4 +1,7 @@
 export class CreateSchoolDto {
+  postalCode?:string;
+  contactPerson?:string;
+  adminPhone?:string;
   name!: string;
   shortName!: string;
   programs!: string[];
@@ -16,6 +19,8 @@ export class CreateSchoolDto {
 }
 
 export class UpdateSchoolDto {
+  postalCode?:string;
+  contactPerson?:string;
   name?: string;
   shortName?: string;
   address?: string;

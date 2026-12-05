@@ -1,4 +1,7 @@
+import { AuthRateGuard } from './auth-rate.guard';
 import { Body, Controller, Get, Post, Req, UseGuards } from '@nestjs/common';
+import { RolesGuard } from './roles.guard';
+import { RequireRoles } from './roles.decorator';
 import { JwtAuthGuard } from './jwt-auth.guard';
 import { AuthService } from './auth.service';
 import { ChangePasswordDto, CompletePlatformPasswordResetDto, LoginDto, RegisterDto } from './auth.dto';
@@ -8,11 +11,14 @@ export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
   @Post('register')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @RequireRoles('super-admin')
   register(@Body() dto: RegisterDto) {
     return this.authService.register(dto);
   }
 
   @Post('login')
+  @UseGuards(AuthRateGuard)
   login(@Body() dto: LoginDto) {
     return this.authService.login(dto);
   }
@@ -24,6 +30,7 @@ export class AuthController {
   }
 
   @Post('platform/reset-password')
+  @UseGuards(AuthRateGuard)
   completePlatformPasswordReset(@Body() dto: CompletePlatformPasswordResetDto) {
     return this.authService.completePlatformPasswordReset(dto);
   }

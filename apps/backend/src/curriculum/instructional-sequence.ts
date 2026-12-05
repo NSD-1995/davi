@@ -6,7 +6,7 @@ export const sequenceConfiguration = z.object({
  classId:z.string().uuid(),
  terms:z.array(z.object({name:z.string().trim().min(1).max(100),days:z.number().int().min(1).max(250),revisionDays:z.number().int().min(0).max(50),assessmentDays:z.number().int().min(0).max(50),bufferDays:z.number().int().min(0).max(50)}).strict()).min(1).max(12),
  periodsPerDay:z.number().int().min(1).max(12), minutesPerPeriod:z.number().int().min(5).max(120),
- subjectDailyLimits:z.record(z.number().int().min(1).max(12)).default({}),
+ subjectDailyLimits:z.record(z.string(), z.number().int().min(1).max(12)).default({}),
 }).strict().superRefine((c,ctx)=>{if(c.terms.some(t=>t.revisionDays+t.assessmentDays+t.bufferDays>=t.days))ctx.addIssue({code:'custom',message:'Each term needs at least one teaching day after reserves.'});if(c.terms.reduce((n,t)=>n+t.days,0)>750)ctx.addIssue({code:'custom',message:'Maximum 750 instructional days.'});});
 export type SequenceConfiguration=z.infer<typeof sequenceConfiguration>;
 export function fingerprint(value:unknown){return createHash('sha256').update(JSON.stringify(value)).digest('hex');}

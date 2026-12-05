@@ -11,7 +11,7 @@ export function SidebarNavigation({path,compact,onNavigate}:{path:string;compact
  const [desktop,setDesktop]=useState(false);
  useEffect(()=>{const media=window.matchMedia('(min-width:1001px)');const update=()=>setDesktop(media.matches);update();media.addEventListener('change',update);return()=>media.removeEventListener('change',update);},[]);
  const admin=!!session?.roles?.some(r=>r.code==='SCHOOL_ADMIN');
- const groups=visibleSidebar(can,'',admin);
+ const groups=visibleSidebar(can,'',admin,session?.access?.enabledModules);
  const active=groups.find(group=>group.links.some(link=>sidebarLinkActive(link,path,query)))?.id;
  const [expanded,setExpanded]=useState<Record<string,boolean>>({});
  useEffect(()=>{setExpanded({});},[path,query]);

@@ -75,8 +75,8 @@ test('HTTP media and metadata routes require a valid session and reject another 
   const jwt = new JwtService({secret: 'test-only-file-isolation'});
   const db = {user: {findUnique: async ({where}) => ['user-a', 'user-b'].includes(where.id) ? {
     id: where.id, schoolId: where.id === 'user-a' ? 'school-a' : 'school-b',
-    status: 'ACTIVE', mustChangePassword: false, roles: [],
-  } : null}};
+    status: 'ACTIVE', sessionVersion:0, school:{status:'ACTIVE'}, mustChangePassword: false, roles: [],
+  } : null},schoolSubscription:{findFirst:async()=>({status:'ACTIVE',startDate:new Date('2020-01-01'),endDate:new Date('2099-12-31'),enabledModules:['school']})}};
   class TestModule {}
   Module({controllers: [SchoolExperienceController], providers: [
     {provide: SchoolExperienceService, useValue: service}, JwtAuthGuard,
@@ -86,7 +86,7 @@ test('HTTP media and metadata routes require a valid session and reject another 
   await app.listen(0, '127.0.0.1');
   try {
     const root = await app.getUrl() + '/school-experience';
-    const auth = id => ({Authorization: 'Bearer ' + jwt.sign({sub: id})});
+    const auth = id => ({Authorization: 'Bearer ' + jwt.sign({sub: id,sv:0})});
     for (const suffix of ['', '/metadata']) {
       assert.equal((await fetch(root + '/media/asset-a' + suffix)).status, 401);
       assert.equal((await fetch(root + '/media/asset-a' + suffix, {headers: auth('user-b')})).status, 404);

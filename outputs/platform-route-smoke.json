@@ -1,0 +1,38 @@
+[
+  {
+    "route": "/davi/login",
+    "status": 200
+  },
+  {
+    "route": "/davi/dashboard",
+    "status": 200
+  },
+  {
+    "route": "/davi/schools",
+    "status": 200
+  },
+  {
+    "route": "/davi/subscriptions",
+    "status": 200
+  },
+  {
+    "route": "/davi/curriculum-studio",
+    "status": 200
+  },
+  {
+    "route": "/davi/notifications",
+    "status": 200
+  },
+  {
+    "route": "/davi/support",
+    "status": 200
+  },
+  {
+    "route": "/davi/settings",
+    "status": 200
+  },
+  {
+    "route": "/account-access",
+    "status": 200
+  }
+]

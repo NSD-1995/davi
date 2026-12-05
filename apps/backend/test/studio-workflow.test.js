@@ -20,3 +20,9 @@ test('PDF extraction preserves page references and recognizes a scanned page wit
  try{const image=createCanvas(1200,360),ctx=image.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,1200,360);ctx.fillStyle='black';ctx.font='42px Arial';ctx.fillText('Playgroup curriculum',40,70);ctx.fillText('Language: Greetings and familiar names.',40,150);const doc=new PDFDocument(),parts=[];doc.on('data',b=>parts.push(b));const end=new Promise(resolve=>doc.on('end',resolve));doc.image(image.toBuffer('image/png'),30,30,{width:550});doc.end();await end;const result=await studioDocument(Buffer.concat(parts),'.pdf');assert.equal(result.pages[0].page,1);assert.equal(result.pages[0].ocr,true);assert.match(result.text,/Greetings/i);}finally{if(previous===undefined)delete process.env.CURRICULUM_OCR_MODEL_DIR;else process.env.CURRICULUM_OCR_MODEL_DIR=previous;}
 });
 module.exports={packageFixture};
+
+test('master syllabus creation from AI is disabled; prepared upload and index processing are required',async()=>{
+ const {CurriculumJobsService}=require('../dist/curriculum/curriculum-jobs.service');let queued=0;const service=new CurriculumJobsService({platform:async()=>{}},{},{enqueueTask:async()=>{queued++;}},{},{});
+ for(const action of ['DOMAIN','IMPORT'])await assert.rejects(service.enqueue({id},{action,versionId:id,categoryCode:'PLAY_SCHOOL',domainCode:'LANGUAGE',domainLabel:'Language'}),/Upload a prepared DAVI syllabus/);
+ assert.equal(queued,0);
+});

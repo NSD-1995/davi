@@ -5,13 +5,14 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start"
+    "start": "next start",
+    "lint": "eslint \"components/platform-*.tsx\" components/app-shell.tsx lib/auth-context.tsx app/account-access/page.tsx"
   },
   "dependencies": {
     "exceljs": "^4.4.0",
     "jszip": "3.10.2",
     "lucide-react": "^1.59.0",
-    "next": "14.2.15",
+    "next": "15.5.29",
     "react": "18.2.0",
     "react-dom": "18.2.0"
   },

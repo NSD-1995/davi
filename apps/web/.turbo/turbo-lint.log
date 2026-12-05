@@ -1,0 +1,4 @@
+
+> @davi/web@0.1.0 lint
+> eslint "components/platform-*.tsx" components/app-shell.tsx lib/auth-context.tsx app/account-access/page.tsx
+

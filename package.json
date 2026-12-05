@@ -16,7 +16,15 @@
     "lint": "turbo run lint"
   },
   "devDependencies": {
+    "@typescript-eslint/parser": "^8.74.0",
+    "eslint": "^9.39.5",
     "turbo": "^2.0.0"
   },
-  "packageManager": "npm@10.8.2"
+  "packageManager": "npm@12.2.3",
+  "overrides": {
+    "multer": "^2.5.0",
+    "body-parser@1": "^1.20.9",
+    "picomatch@4": "^4.0.4",
+    "postcss": "^8.5.34"
+  }
 }

@@ -1,0 +1,23 @@
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),ts=require('typescript'),React=require('react'),{renderToStaticMarkup}=require('react-dom/server');
+test('legacy platform URLs resolve inside the eight MVP modules and hide financial workspaces',async()=>{const exports={};const source=ts.transpileModule(fs.readFileSync('apps/web/app/(admin)/davi/[workspace]/page.tsx','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,target:ts.ScriptTarget.ES2020}}).outputText;new Function('exports','require',source)(exports,name=>name==='next/navigation'?{redirect:(url)=>{throw new Error(url);}}:name.endsWith('/platform-dashboard')?{PlatformDashboard:()=>null}:require(name));for(const [workspace,target] of [['reports','/davi/dashboard?tab=reports'],['users','/davi/settings?tab=Account%20and%20Security'],['usage','/davi/curriculum-studio?tab=usage'],['billing','/davi/dashboard'],['payments','/davi/dashboard'],['invoices','/davi/dashboard'],['pricing','/davi/dashboard']])await assert.rejects(exports.default({params:Promise.resolve({workspace})}),e=>e.message===target);});
+function render(file,name,data,schoolDirectory=false){
+ let injected=false;
+ const react={...React,useState(initial){let next=initial;if(!injected&&(schoolDirectory?Array.isArray(initial):initial===undefined)){next=data;injected=true;}if(initial===true)next=false;return React.useState(next);}};
+ const ui={PageHeader:({title,description,action})=>React.createElement('header',null,React.createElement('h1',null,title),description,action),Field:({label,children})=>React.createElement('label',null,label,children),EmptyState:({title,detail})=>React.createElement('p',null,title,' ',detail),ErrorState:({message})=>React.createElement('p',{role:'alert'},message),LoadingState:()=>React.createElement('p',null,'Loading'),StatusBadge:({status})=>React.createElement('span',null,status),Modal:({children})=>React.createElement('section',null,children),FormActions:()=>null};
+ const out={};new Function('exports','require',ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,target:ts.ScriptTarget.ES2020}}).outputText)(out,n=>n==='react'?react:n==='./ui'?ui:n.endsWith('/api')?{platformApi:{overview:async()=>data},schoolApi:{}}:n==='./platform-readiness'?{ReadinessBadge:()=>null,SchoolLaunchQueue:()=>null}:n==='./platform-operations'?{Pagination:()=>null,ModuleCheckboxes:()=>null}:require(n));
+ return renderToStaticMarkup(React.createElement(out[name],{token:'fixture'}));
+}
+test('zero-data operational dashboard renders accurate empty states without financial or fabricated records',()=>{
+ const data={schools:0,activeSchools:0,suspendedSchools:0,schoolUsers:0,platformUsers:1,students:0,teachers:0,staff:0,pendingOnboarding:0,expiringSubscriptions:0,openTickets:0,subscriptions:[],curricula:[],jobs:[],notifications:[],recentSchools:[],recentActivity:[],recentPublished:[],recentNotifications:[]};
+ const html=render('apps/web/components/platform-operations.tsx','PlatformOverview',data);
+ assert.match(html,/No schools yet/);assert.match(html,/No administrative activity recorded/);assert.match(html,/Notification overview/);assert.match(html,/0 queued/);assert.doesNotMatch(html,/Outstanding|receivables|₹|undefined/);
+});
+test('subscription API records render validity, effective access and actual entitlement count',()=>{
+ const school={id:'school',name:'Fixture school'},plan={id:'plan',name:'Core',isActive:true};
+ const html=render('apps/web/components/platform-operations.tsx','PlatformSubscriptions',{rows:[{id:'sub',schoolId:'school',planId:'plan',school,plan,billingFrequency:'MONTHLY',status:'ACTIVE',effectiveStatus:'GRACE_PERIOD',startDate:'2026-11-01',endDate:'2026-11-30',graceDays:7,enabledModules:['school','students']}],total:1,schools:[school],plans:[plan]});
+ assert.match(html,/Fixture school/);assert.match(html,/GRACE_PERIOD/);assert.match(html,/7 grace days/);assert.match(html,/Manage/);assert.match(html,/Renew \/ change/);assert.doesNotMatch(html,/invoice|paise|₹/i);
+});
+test('school directory renders onboarding, program and subscription contracts with safe detail navigation',()=>{
+ const html=render('apps/web/components/platform-schools.tsx','PlatformSchools',[{id:'school',name:'Fixture school',slug:'fixture',status:'ACTIVE',programEntitlements:[{code:'MONTESSORI'}],onboarding:{status:'PENDING'},subscriptionStatus:'TRIAL',createdAt:'2026-12-01'}],true);
+ assert.match(html,/href="\/davi\/schools\/school"/);assert.match(html,/MONTESSORI/);assert.match(html,/TRIAL/);assert.match(html,/PENDING/);assert.doesNotMatch(html,/passwordHash|undefined/);
+});

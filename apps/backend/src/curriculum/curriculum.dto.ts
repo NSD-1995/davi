@@ -28,7 +28,7 @@ export const contentSchema=z.object({title:label,schoolTypes:labels,methodologie
 
 });
 export type CurriculumContent=z.infer<typeof contentSchema>;
-export function parse<T>(schema:z.ZodType<T,any,any>,value:unknown):T{const r=schema.safeParse(value);if(!r.success)throw new BadRequestException(r.error.issues.slice(0,15).map(i=>`${i.path.join('.')}: ${i.message}`).join('; '));return r.data;}
+export function parse<T>(schema:z.ZodType<T>,value:unknown):T{const r=schema.safeParse(value);if(!r.success)throw new BadRequestException(r.error.issues.slice(0,15).map(i=>`${i.path.join('.')}: ${i.message}`).join('; '));return r.data;}
 export function publishable(value:unknown){const c=parse(contentSchema,value);if(c.categories.some(a=>!a.domains.length||a.domains.some(d=>d.subjects.some(s=>!s.units.length||s.units.some(u=>!u.topics.length)))))throw new BadRequestException('Every category needs reviewed subjects, units and topics before approval.');return c;}
 export function flatten(content:CurriculumContent){return content.categories.flatMap(category=>category.domains.flatMap(domain=>domain.subjects.flatMap(subject=>subject.units.flatMap(unit=>unit.topics.map(topic=>({category,domain,subject,unit,topic}))))));}
 export const revisionSchema=z.object({revision:z.number().int().positive()}).strict();

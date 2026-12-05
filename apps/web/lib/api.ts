@@ -7,7 +7,7 @@ let unauthorizedHandler: (() => void) | undefined;
 export function onUnauthorized(handler: () => void) { unauthorizedHandler = handler; return () => { if (unauthorizedHandler === handler) unauthorizedHandler = undefined; }; }
 function messageOf(body: unknown) { if (body && typeof body === 'object' && 'message' in body) { const value = (body as { message: unknown }).message; return Array.isArray(value) ? value.join(', ') : String(value); } return 'Something went wrong. Please try again.'; }
 async function request<T>(path: string, options: RequestInit = {}, token?: string): Promise<T> {
-  const response = await fetch(`${API_URL}${path}`, { ...options, headers: { 'Content-Type': 'application/json', ...options.headers, ...(token ? { Authorization: `Bearer ${token}` } : {}) } });
+  const response = await fetch(`${API_URL}${path}`, { ...options, headers: { ...(options.body instanceof FormData ? {} : {'Content-Type': 'application/json'}), ...options.headers, ...(token ? { Authorization: `Bearer ${token}` } : {}) } });
   const body: unknown = response.status === 204 ? null : await response.json().catch(() => null);
   if (!response.ok) { if (response.status === 401) unauthorizedHandler?.(); throw new ApiError(messageOf(body), response.status, body); }
   return body as T;
@@ -57,12 +57,39 @@ export const enrollmentPlanningApi = {
 };
 export const authApi = {
   login: (identifier: string, password: string, schoolSlug?: string, platform=false) => request<{ token: string; requiresPasswordChange: boolean; user: User }>('/auth/login', { method: 'POST', body: json({ username: identifier, password, schoolSlug, platform }) }),
-  me: (token: string) => request<{ user: User; roles: Array<{ id: string; name: string; code: string }>; permissions: string[] }>('/auth/me', {}, token),
-  changePassword: (token: string, currentPassword: string, newPassword: string) => request<{ message: string; user: User }>('/auth/change-password', { method: 'POST', body: json({ currentPassword, newPassword }) }, token),
+  me: (token: string) => request<{ access?: {schoolStatus:string;subscriptionStatus:string;enabledModules:string[]}|null; user: User; roles: Array<{ id: string; name: string; code: string }>; permissions: string[] }>('/auth/me', {}, token),
+  changePassword: (token: string, currentPassword: string, newPassword: string) => request<{ message: string; token: string; user: User }>('/auth/change-password', { method: 'POST', body: json({ currentPassword, newPassword }) }, token),
   completePlatformReset: (resetToken: string, newPassword: string) => request<{ message: string }>('/auth/platform/reset-password', { method: 'POST', body: json({ token: resetToken, newPassword }) }),
 };
 /** DAVI-owned SaaS data. Each endpoint requires a platform Super Admin token. */
+export const schoolAccessApi={
+ status:(t:string)=>request<any>('/platform-access',{},t),
+ support:(t:string)=>request<any[]>('/platform-access/support',{},t),
+ createSupport:(t:string,body:any)=>request<any>('/platform-access/support',{method:'POST',body:json(body)},t),
+ reply:(t:string,id:string,message:string)=>request<any>('/platform-access/support/'+id+'/replies',{method:'POST',body:json({message})},t),
+};
 export const platformApi = {
+ notificationConfiguration:(t:string)=>request<any>('/platform/notifications/configuration',{},t),
+ configureNotifications:(t:string,body:any)=>request<any>('/platform/notifications/configuration',{method:'POST',body:json(body)},t),
+ aiConfiguration:(t:string)=>request<any>('/platform/ai-configuration',{},t),
+ configureAi:(t:string,body:any)=>request<any>('/platform/ai-configuration',{method:'POST',body:json(body)},t),
+ testAi:(t:string)=>request<any>('/platform/ai-health',{},t),
+ uploadSchoolLogo:(t:string,s:string,file:File)=>{const body=new FormData();body.append('file',file);return request<any>('/platform/schools/'+s+'/logo',{method:'POST',body},t);},
+ replaceSchoolAdmin:(t:string,s:string,u:string,body:any)=>request<any>('/platform/schools/'+s+'/admins/'+u+'/replace',{method:'POST',body:json(body)},t),
+ testTemplate:(t:string,id:string,body:any)=>request<any>('/platform/notifications/templates/'+id+'/test',{method:'POST',body:json(body)},t),
+ assignments:(t:string,schoolId='')=>request<any>('/curriculum/assignments'+(schoolId?'?schoolId='+encodeURIComponent(schoolId):''),{},t),
+ assignCurriculum:(t:string,body:any)=>request<any>('/curriculum/assignments',{method:'POST',body:json(body)},t),
+ revokeCurriculum:(t:string,id:string,reason:string)=>request<any>('/curriculum/assignments/'+id+'/revoke',{method:'POST',body:json({reason})},t),
+ resetSchoolAdmin:(t:string,s:string,u:string)=>request<any>('/platform/schools/'+s+'/admins/'+u+'/reset',{method:'POST'},t),
+ setPrograms:(t:string,s:string,body:any)=>request<any>('/platform/schools/'+s+'/programs',{method:'POST',body:json(body)},t),
+ notifications:(t:string,query='')=>request<any>('/platform/notifications'+query,{},t),
+ saveTemplate:(t:string,body:any)=>request<any>('/platform/notifications/templates',{method:'POST',body:json(body)},t),
+ announce:(t:string,body:any)=>request<any>('/platform/notifications/announcements',{method:'POST',body:json(body)},t),
+ retryNotification:(t:string,id:string)=>request<any>('/platform/notifications/'+id+'/retry',{method:'POST'},t),
+ updateSubscription:(t:string,id:string,body:any)=>request<any>('/platform/subscriptions/'+id,{method:'POST',body:json(body)},t),
+ setSchoolStatus:(t:string,id:string,body:any)=>request<any>('/platform/schools/'+id+'/status',{method:'POST',body:json(body)},t),
+ audit:(t:string,query='')=>request<any>('/platform/audit'+query,{},t),
+ health:(t:string)=>request<any>('/platform/health',{},t),
   overview: (t: string) => request<any>('/platform/overview', {}, t),
   aiUsage: (t: string) => request<any[]>('/platform/ai-usage', {}, t),
   settings: (t: string) => request<any[]>('/platform/settings', {}, t),
@@ -73,11 +100,11 @@ export const platformApi = {
   setUserStatus: (t: string, id: string, status: 'ACTIVE' | 'INACTIVE' | 'SUSPENDED') => request<any>(`/platform/users/${id}/status`, { method: 'POST', body: json({ status }) }, t),
   createPasswordReset: (t: string, id: string) => request<{ token: string; expiresAt: string }>(`/platform/users/${id}/password-reset`, { method: 'POST' }, t),
   school: (t: string, id: string) => request<any>(`/platform/schools/${id}`, {}, t),
-  support: (t: string) => request<any[]>('/platform/support', {}, t),
+  support: (t: string,query='') => request<any>('/platform/support'+query, {}, t),
   updateSupport: (t: string, id: string, body: { status?: string; priority?: string; reply?: string; internal?: boolean }) => request<any>(`/platform/support/${id}`, { method: 'POST', body: json(body) }, t),
   seedPlans: (t: string) => request<any[]>('/platform/plans/seed', { method: 'POST' }, t),
-  subscriptions: (t: string) => request<any[]>('/platform/subscriptions', {}, t),
-  createSubscription: (t: string, body: { schoolId: string; planId: string; billingFrequency: 'MONTHLY' | 'QUARTERLY' | 'YEARLY'; startDate: string; status?: 'TRIAL' | 'ACTIVE' }) => request<any>('/platform/subscriptions', { method: 'POST', body: json(body) }, t),
+  subscriptions: (t: string, query='') => request<any>('/platform/subscriptions'+query, {}, t),
+  createSubscription: (t: string, body: any) => request<any>('/platform/subscriptions', { method: 'POST', body: json(body) }, t),
   invoices: (t: string) => request<any[]>('/platform/invoices', {}, t),
   recordPayment: (t: string, body: { invoiceId: string; amount: number; reference: string; method?: string; paidAt?: string; notes?: string }) => request<any>('/platform/payments', { method: 'POST', body: json(body) }, t),
   verifyPayment: (t: string, paymentId: string) => request<any>(`/platform/payments/${paymentId}/verify`, { method: 'POST' }, t),
@@ -101,6 +128,7 @@ export const eventApi = {
  previewImport:async(t:string,file:File)=>{const form=new FormData();form.append('file',file);const response=await fetch(API_URL+'/events/import/preview',{method:'POST',headers:{Authorization:'Bearer '+t},body:form});const body=await response.json();if(!response.ok)throw new ApiError(messageOf(body),response.status);return body as {rows:Record<string,string>[];mapping:Record<string,string>};}, update: (t:string, id:string, data:Record<string,unknown>) => request('/events/'+id,{method:'PATCH',body:json(data)},t), create: (t:string, data:Record<string,unknown>) => request('/events',{method:'POST',body:json(data)},t), list: (t: string) => request<Record<string, unknown>[]>('/events', {}, t) };
 export const reportApi = { students: (t: string, yearId: string, classId: string) => request<Record<string, unknown>[]>(`/reports/students?academicYearId=${yearId}&classId=${classId}`, {}, t) };
 export const schoolApi = {
+ directory:(t:string,query:string)=>request<any>('/schools?'+query,{},t),
   current: (t: string) => request<School>('/schools/me/profile', {}, t),
   updateCurrent: (t: string, data: Partial<School>) => request<School>('/schools/me/profile', { method: 'PATCH', body: json(data) }, t),
   list: (t: string) => request<School[]>('/schools', {}, t),
@@ -340,3 +368,7 @@ export const engagementApi={
 };
 
 export const automationApi={status:(t:string)=>request<any>('/teacher-cover/automation',{cache:'no-store'},t),run:(t:string)=>request<any>('/teacher-cover/automation/run',{method:'POST'},t)};
+
+export const peopleApi = { get: (token:string, path:string):Promise<any> => request('/platform/people/'+path, {cache:'no-store'}, token) };
+
+export const platformRoleApi = { assign:(token:string,id:string,role:string) => request('/platform/users/'+encodeURIComponent(id)+'/role', {method:'POST',body:JSON.stringify({role})},token) };

@@ -1,9 +1,9 @@
 export type Status = 'ACTIVE' | 'INACTIVE' | 'SUSPENDED';
-export interface School { id: string; name: string; shortName?: string | null; slug: string; address?: string | null; city?: string | null; state?: string | null; country?: string | null; phone?: string | null; landline?: string | null; email?: string | null; website?: string | null; createdAt?: string; users?: User[] }
+export interface School { postalCode?:string;contactPerson?:string; status?:string; id: string; name: string; shortName?: string | null; slug: string; address?: string | null; city?: string | null; state?: string | null; country?: string | null; phone?: string | null; landline?: string | null; email?: string | null; website?: string | null; createdAt?: string; users?: User[] }
 export interface CreateSchoolResult { message: string; school: School; admin: { id: string; email: string; username: string; schoolId: string; mustChangePassword: boolean }; credentials: { username: string; temporaryPassword: string }; loginPath: string; loginUrl: string }
 export interface User { id: string; schoolId: string | null; email?: string; username?: string | null; firstName: string; lastName: string; mustChangePassword: boolean; school?: School | null }
 export interface RoleSummary { id: string; name: string; code: string }
-export interface Session { token: string; user: User; roles: RoleSummary[]; permissions: string[] }
+export interface Session { access?:{schoolStatus:string;subscriptionStatus:string;enabledModules:string[]}|null; token: string; user: User; roles: RoleSummary[]; permissions: string[] }
 export interface AcademicYear { id: string; schoolId: string; name: string; startDate?: string | null; endDate?: string | null; isCurrent: boolean; status: string }
 export interface Section { id: string; classId: string; name: string; capacity?: number | null; status: string }
 export interface SchoolClass { academicGroup?:string|null; id: string; academicYearId: string; name: string; code?: string | null; capacity?: number | null; status: string; sections: Section[]; classSubjects?: Array<{ subject: Subject }> }

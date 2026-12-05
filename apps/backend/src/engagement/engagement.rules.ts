@@ -9,7 +9,7 @@ export const createQuery=z.object({enrollmentId:id,category:z.enum(categories),s
 export const changeQuery=z.object({version,assignedToId:id.optional(),status:z.enum(queryStates).optional(),message:message.optional()}).strict().refine(d=>!!d.assignedToId||!!d.status||!!d.message,'Choose a change.');
 const time=z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
 export const createActivity=z.object({academicYearId:id,classId:id,sectionId:id,teacherId:id,title:z.string().trim().min(1).max(160),category:z.enum(['Practical Life','Sensorial Development','Rhymes and Music','Storytelling','Art and Craft','Outdoor Play','Environmental Activities','Other']),description:z.string().trim().max(2000).optional(),date:z.string(),startTime:time.optional(),endTime:time.optional()}).strict().refine(d=>!d.endTime||!!d.startTime&&d.endTime>d.startTime,'Choose a valid activity interval.');
-export function parse<T>(schema:z.ZodType<T,any,any>,raw:unknown):T{const p=schema.safeParse(raw);if(!p.success)throw new BadRequestException(p.error.issues.map(i=>i.message).join('; '));return p.data;}
+export function parse<T>(schema:z.ZodType<T>,raw:unknown):T{const p=schema.safeParse(raw);if(!p.success)throw new BadRequestException(p.error.issues.map(i=>i.message).join('; '));return p.data;}
 export function activityTransition(from:string,to:string){if(from===to)return;if(!({PLANNED:['IN_PROGRESS','CANCELLED'],IN_PROGRESS:['COMPLETED','CANCELLED']} as Record<string,string[]>)[from]?.includes(to))throw new ConflictException('This activity transition is not allowed.');}
 export function queryTransition(from:string,to:string,parent:boolean){
  if(from===to)return;

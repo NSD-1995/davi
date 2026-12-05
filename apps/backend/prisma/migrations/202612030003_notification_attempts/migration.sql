@@ -1,0 +1,2 @@
+CREATE TABLE "NotificationDeliveryAttempt" ("id" TEXT NOT NULL PRIMARY KEY,"notificationId" TEXT NOT NULL,"number" INTEGER NOT NULL,"status" TEXT NOT NULL,"failureReason" TEXT,"providerMessageId" TEXT,"createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,CONSTRAINT "NotificationDeliveryAttempt_notificationId_fkey" FOREIGN KEY ("notificationId") REFERENCES "Notification"("id") ON DELETE RESTRICT ON UPDATE CASCADE);
+CREATE UNIQUE INDEX "NotificationDeliveryAttempt_notificationId_number_key" ON "NotificationDeliveryAttempt"("notificationId","number");

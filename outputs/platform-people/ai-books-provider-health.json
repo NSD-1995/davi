@@ -1,0 +1,17 @@
+{
+  "text": {
+    "provider": "ollama",
+    "model": "qwen3.5:4b",
+    "available": true
+  },
+  "image": {
+    "available": false,
+    "workflowConfigured": false
+  },
+  "audio": {
+    "available": false
+  },
+  "video": {
+    "available": true
+  }
+}

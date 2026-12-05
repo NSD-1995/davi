@@ -16,13 +16,13 @@ import { getPublicSchoolIdentity } from '../lib/school-metadata';
 import { headers } from 'next/headers';
 
 export const viewport:Viewport={width:'device-width',initialScale:1,viewportFit:'cover',themeColor:'#123f52'};
-export async function generateMetadata({ params }: { params: { schoolSlug?: string } }): Promise<Metadata> {
-  const slug = params.schoolSlug || headers().get('x-davi-school-slug');
+export async function generateMetadata({ params }: { params: Promise<{ schoolSlug?: string }> }): Promise<Metadata> {
+  const slug = (await params).schoolSlug || (await headers()).get('x-davi-school-slug');
   if (slug) {
     const school = await getPublicSchoolIdentity(slug);
-    return { ...schoolMetadata(siteOrigin(), school, slug), title: school ? `${school.name} School Workspace` : 'School Workspace' };
+    return { ...schoolMetadata(await siteOrigin(), school, slug), title: school ? `${school.name} School Workspace` : 'School Workspace' };
   }
-  return { ...schoolMetadata(siteOrigin()), manifest: '/manifest.webmanifest' };
+  return { ...schoolMetadata(await siteOrigin()), manifest: '/manifest.webmanifest' };
 }
 
 export default function RootLayout({ children }: { children: ReactNode }) {

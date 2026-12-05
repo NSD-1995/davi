@@ -1,3 +1,4 @@
+import { jwtSecret } from '../auth/jwt-config';
 import { Module } from '@nestjs/common';
 import { JwtModule } from '@nestjs/jwt';
 import { PrismaModule } from '../prisma/prisma.module';
@@ -10,5 +11,5 @@ import { MigrationExtractor } from './migration-extractor';
 import { StudentMigrationService } from './student-migration.service';
 import { StudentMigrationController, MigrationPrivateResponseInterceptor } from './student-migration.controller';
 import { StudentMigrationWorker } from './student-migration.worker';
-@Module({imports:[PrismaModule,StudentAdmissionsModule,StudentsModule,JwtModule.register({secret:process.env.JWT_SECRET || 'davi-super-secret-key'})],controllers:[StudentMigrationController],providers:[MigrationPrivateResponseInterceptor,JwtAuthGuard,AdmissionsSchoolGuard,MigrationScanner,MigrationExtractor,StudentMigrationService,StudentMigrationWorker]})
+@Module({imports:[PrismaModule,StudentAdmissionsModule,StudentsModule,JwtModule.register({secret:jwtSecret})],controllers:[StudentMigrationController],providers:[MigrationPrivateResponseInterceptor,JwtAuthGuard,AdmissionsSchoolGuard,MigrationScanner,MigrationExtractor,StudentMigrationService,StudentMigrationWorker]})
 export class StudentMigrationModule{}

@@ -24,10 +24,10 @@ export const getPublicSchoolIdentity = cache(async (slug: string): Promise<Publi
   } catch { return null; }
 });
 
-export function siteOrigin() {
+export async function siteOrigin() {
   const configured = process.env.NEXT_PUBLIC_SITE_URL;
   if (configured) return new URL(configured);
-  const requestHeaders = headers();
+  const requestHeaders = await headers();
   const host = requestHeaders.get('host') || 'localhost:3000';
   const protocol = /^(localhost|127\.0\.0\.1)(:|$)/.test(host) ? 'http' : 'https';
   return new URL(`${protocol}://${host}`);

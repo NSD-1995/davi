@@ -1,3 +1,5 @@
+import { PLATFORM_ROLES } from '../platform/platform-permissions';
+import { currentSubscription, permissionEnabled, permissionModule, subscriptionState } from '../platform/subscription-rules';
 import { Injectable, UnauthorizedException, BadRequestException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { Prisma } from '@prisma/client';
@@ -14,6 +16,9 @@ export class AuthService {
   ) {}
 
   async register(dto: RegisterDto) {
+    if (!dto || !/^\S+@\S+\.\S+$/.test(dto.email || '') || typeof dto.password !== 'string' || dto.password.length < 12 || !dto.firstName?.trim()) throw new BadRequestException('Valid email, first name and a password of at least 12 characters are required.');
+    const allowed = new Set(['teacher', 'staff', 'parent', 'student']);
+    if (!dto.schoolId || dto.roles?.some(role => !allowed.has(role))) throw new BadRequestException('Use dedicated administrator provisioning.');
     const existingUser = await this.prisma.user.findFirst({
       where: { schoolId: dto.schoolId ?? null, email: dto.email },
     });
@@ -83,7 +88,7 @@ export class AuthService {
       });
     }
 
-    const token = this.jwtService.sign({ sub: user.id, email: user.email });
+    const token = this.jwtService.sign({ sub: user.id, email: user.email, sv: user.sessionVersion });
 
     return {
       message: 'User registered successfully',
@@ -96,6 +101,7 @@ export class AuthService {
   }
 
   async changePassword(userId: string, dto: ChangePasswordDto) {
+    if (typeof dto.newPassword !== 'string' || dto.newPassword.length < 12 || dto.newPassword === dto.currentPassword) throw new BadRequestException('Choose a new password of at least 12 characters.');
     const user = await this.prisma.user.findUnique({ where: { id: userId } });
 
     if (!user) {
@@ -117,10 +123,12 @@ export class AuthService {
       data: {
         passwordHash: newPasswordHash,
         mustChangePassword: false,
+        sessionVersion: { increment: 1 },
       },
     });
 
     return {
+      token: this.jwtService.sign({ sub: updatedUser.id, email: updatedUser.email, sv: updatedUser.sessionVersion }),
       message: 'Password changed successfully',
       user: {
         ...updatedUser,
@@ -133,9 +141,9 @@ export class AuthService {
     if (!dto.token?.trim() || !dto.newPassword || dto.newPassword.length < 12) throw new BadRequestException('Use the reset link and a password of at least 12 characters.');
     const db: any = this.prisma; const tokenHash = createHash('sha256').update(dto.token.trim()).digest('hex');
     const reset = await db.platformPasswordReset.findUnique({ where: { tokenHash }, include: { user: { include: { roles: { include: { role: true } } } } } });
-    if (!reset || reset.usedAt || reset.expiresAt <= new Date() || reset.user.schoolId || !reset.user.roles.some((entry:any) => entry.role.code === 'SUPER_ADMIN')) throw new BadRequestException('This password reset link is invalid or has expired.');
+    if (!reset || reset.usedAt || reset.expiresAt <= new Date() || reset.user.schoolId || !reset.user.roles.some((entry:any) => entry.schoolId===null && entry.role.schoolId===null && entry.role.isActive && PLATFORM_ROLES.includes(entry.role.code))) throw new BadRequestException('This password reset link is invalid or has expired.');
     const passwordHash = await bcrypt.hash(dto.newPassword, 10);
-    await db.$transaction(async (tx:any) => { const consumed = await tx.platformPasswordReset.updateMany({ where: { id: reset.id, usedAt: null }, data: { usedAt: new Date() } }); if (consumed.count !== 1) throw new BadRequestException('This password reset link has already been used.'); await tx.user.update({ where: { id: reset.userId }, data: { passwordHash, mustChangePassword: false } }); });
+    await db.$transaction(async (tx:any) => { const consumed = await tx.platformPasswordReset.updateMany({ where: { id: reset.id, usedAt: null }, data: { usedAt: new Date() } }); if (consumed.count !== 1) throw new BadRequestException('This password reset link has already been used.'); await tx.user.update({ where: { id: reset.userId }, data: { passwordHash, mustChangePassword: false, sessionVersion: { increment: 1 } } }); });
     return { message: 'Password reset successfully. You can now sign in to DAVI.' };
   }
 
@@ -146,7 +154,7 @@ export class AuthService {
     const identifier = dto.username?.trim() || dto.email?.trim().toLowerCase();
     if (!identifier) throw new BadRequestException('Email or username is required.');
     const users = await this.prisma.user.findMany({
-      where: { status: 'ACTIVE', ...(dto.platform ? { schoolId: null, roles: { some: { role: { code: 'SUPER_ADMIN' } } } } : {}), ...(dto.schoolId ? { schoolId: dto.schoolId } : {}), ...(dto.schoolSlug ? { school: { slug: dto.schoolSlug.trim().toLowerCase() } } : {}), OR: [{ email: identifier }, { username: identifier }] },
+      where: { status: 'ACTIVE', ...(dto.platform ? { schoolId: null, roles: { some: { schoolId:null, role: { schoolId:null, isActive:true, code: {in:[...PLATFORM_ROLES]} } } } } : {}), ...(dto.schoolId ? { schoolId: dto.schoolId } : {}), ...(dto.schoolSlug ? { school: { slug: dto.schoolSlug.trim().toLowerCase() } } : {}), OR: [{ email: identifier }, { username: identifier }] },
       take: 2,
       include: {
         school: true,
@@ -162,13 +170,14 @@ export class AuthService {
 
     if (user.status !== 'ACTIVE') throw new UnauthorizedException('User account is not active');
 
+    if (typeof dto.password !== 'string') throw new UnauthorizedException('Invalid username/email or password');
     const isValidPassword = await bcrypt.compare(dto.password, user.passwordHash);
 
     if (!isValidPassword) {
       throw new UnauthorizedException('Invalid username/email or password');
     }
 
-    const token = this.jwtService.sign({ sub: user.id, email: user.email });
+    const token = this.jwtService.sign({ sub: user.id, email: user.email, sv: user.sessionVersion });
 
     return {
       message: 'Login successful',
@@ -184,10 +193,13 @@ export class AuthService {
   async me(userId: string) {
     const user = await this.prisma.user.findUnique({ where: { id: userId }, include: { school: true, roles: { include: { role: { include: { rolePermissions: { include: { permission: true } } } } } } } });
     if (!user) throw new UnauthorizedException('User not found');
+    user.roles=user.roles.filter(item=>item.schoolId===user.schoolId&&item.role.isActive&&(item.role.schoolId===null||item.role.schoolId===user.schoolId)&&(!user.schoolId||!PLATFORM_ROLES.includes(item.role.code as any)));
+    const subscription=user.schoolId?await currentSubscription(this.prisma,user.schoolId):null;
+    const access=user.schoolId?{schoolStatus:user.school?.status,subscriptionStatus:subscription?subscriptionState(subscription):'MISSING',enabledModules:subscription?.enabledModules||[]}:null;
     const roleCodes = user.roles.map((item) => item.role.code);
     const permissions = roleCodes.some((code) => code === 'SUPER_ADMIN' || code === 'SCHOOL_ADMIN')
       ? (await this.prisma.permission.findMany({ select: { code: true } })).map((item) => item.code)
       : [...new Set(user.roles.flatMap((item) => item.role.rolePermissions.map((mapping) => mapping.permission.code)))];
-    return { user: { id: user.id, firstName: user.firstName, lastName: user.lastName, schoolId: user.schoolId, username: user.username, mustChangePassword: user.mustChangePassword, school: user.school }, roles: user.roles.map((item) => ({ id: item.role.id, name: item.role.name, code: item.role.code })), permissions };
+    return { access, user: { id: user.id, firstName: user.firstName, lastName: user.lastName, schoolId: user.schoolId, username: user.username, mustChangePassword: user.mustChangePassword, school: user.school }, roles: user.roles.map((item) => ({ id: item.role.id, name: item.role.name, code: item.role.code })), permissions: permissions.filter(code=>!access||permissionEnabled(code,access.enabledModules as string[])) };
   }
 }

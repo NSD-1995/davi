@@ -1,3 +1,4 @@
+import { jwtSecret } from '../auth/jwt-config';
 import { StudioWorkflowService } from './studio-workflow.service';
 import { StudioWorkflowController } from './studio-workflow.controller';
 import { CurriculumImportController } from './curriculum-import.controller';
@@ -16,7 +17,7 @@ import { CurriculumMediaService } from './curriculum-media.service';
 import { CurriculumMediaController } from './curriculum-media.controller';
 import { ComfyImageProvider,PiperAudioProvider,WindowsSpeechAudioProvider,FfmpegVideoRenderer,PrivateAcademicStorage,IMAGE_PROVIDER,AUDIO_PROVIDER,VIDEO_RENDERER,ACADEMIC_MEDIA_STORAGE,localProvider } from './local-media.providers';
 import { LocalMediaStorage } from '../school-experience/media-storage';
-@Module({imports:[AiModule,WorkflowModule,SyllabusModule,JwtModule.register({secret:process.env.JWT_SECRET||'davi-super-secret-key'})],controllers:[StudioWorkflowController,CurriculumController,CurriculumMediaController,CurriculumImportController],providers:[StudioWorkflowService,CurriculumService,CurriculumJobsService,CurriculumResourcesService,CurriculumExecutionService,CurriculumMediaService,LocalMediaStorage,PrivateAcademicStorage,
+@Module({imports:[AiModule,WorkflowModule,SyllabusModule,JwtModule.register({secret:jwtSecret})],controllers:[StudioWorkflowController,CurriculumController,CurriculumMediaController,CurriculumImportController],providers:[StudioWorkflowService,CurriculumService,CurriculumJobsService,CurriculumResourcesService,CurriculumExecutionService,CurriculumMediaService,LocalMediaStorage,PrivateAcademicStorage,
  {provide:IMAGE_PROVIDER,useFactory:()=>localProvider('IMAGE_PROVIDER','comfyui',new ComfyImageProvider())},
  {provide:AUDIO_PROVIDER,useFactory:()=>process.env.AUDIO_PROVIDER==='windows-sapi'?new WindowsSpeechAudioProvider():localProvider('AUDIO_PROVIDER','piper',new PiperAudioProvider())},
  {provide:VIDEO_RENDERER,useFactory:()=>localProvider('VIDEO_PROVIDER','ffmpeg',new FfmpegVideoRenderer())},

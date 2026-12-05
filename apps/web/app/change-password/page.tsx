@@ -16,10 +16,10 @@ export default function ChangePasswordPage() {
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     if (!session || busy) return;
-    if (next.length < 8) return setError('New password must contain at least 8 characters.');
+    if (next.length < 12) return setError('New password must contain at least 12 characters.');
     if (next !== confirm) return setError('New passwords do not match.');
     setBusy(true); setError('');
-    try { await authApi.changePassword(session.token, current, next); await refresh(); const schoolAdmin=session.roles.some(role=>role.code.toUpperCase()==='SCHOOL_ADMIN'); router.replace(schoolAdmin&&session.user.school?.slug?'/onboarding':'/dashboard'); }
+    try { const result = await authApi.changePassword(session.token, current, next); localStorage.setItem('davi_session', JSON.stringify({...session, token:result.token})); await refresh(); const schoolAdmin=session.roles.some(role=>role.code.toUpperCase()==='SCHOOL_ADMIN'); router.replace(schoolAdmin&&session.user.school?.slug?'/onboarding':'/dashboard'); }
     catch (err) { setError(err instanceof ApiError ? err.message : 'Password could not be changed.'); }
     finally { setBusy(false); }
   };

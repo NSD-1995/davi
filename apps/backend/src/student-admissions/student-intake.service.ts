@@ -8,7 +8,7 @@ import { EnrollmentAllocationService } from './enrollment-allocation.service';
 import { admissionsTransaction } from './admissions-transaction';
 import { applicationSchema, id, mobile, parse, reason, text } from './admissions-rules';
 import { capacityAllocation, sectionProposal } from './capacity-rules';
-const rowSchema=z.object({firstName:text,lastName:z.string().trim().max(200).default(''),className:text,parentName:text,mobile,admissionNumber:z.string().trim().max(200).optional(),fatherName:z.string().trim().max(200).optional(),fatherMobile:mobile.optional(),motherName:z.string().trim().max(200).optional(),motherMobile:mobile.optional(),parentEmail:z.string().email().optional(),address:z.string().max(2000).optional(),dateOfBirth:z.string().date().optional(),gender:z.enum(['MALE','FEMALE','OTHER']).optional(),extraFields:z.record(z.string().max(2000)).default({})}).strict();
+const rowSchema=z.object({firstName:text,lastName:z.string().trim().max(200).default(''),className:text,parentName:text,mobile,admissionNumber:z.string().trim().max(200).optional(),fatherName:z.string().trim().max(200).optional(),fatherMobile:mobile.optional(),motherName:z.string().trim().max(200).optional(),motherMobile:mobile.optional(),parentEmail:z.string().email().optional(),address:z.string().max(2000).optional(),dateOfBirth:z.string().date().optional(),gender:z.enum(['MALE','FEMALE','OTHER']).optional(),extraFields:z.record(z.string(), z.string().max(2000)).default({})}).strict();
 const intakeSchema=z.object({academicYearId:id,rows:z.array(z.unknown()).min(1).max(500)}).strict();
 export function parseIntake<S extends z.ZodTypeAny>(schema:S,body:unknown):z.output<S>{
  const result=schema.safeParse(body);if(result.success)return result.data;

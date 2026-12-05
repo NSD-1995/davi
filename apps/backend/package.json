@@ -18,7 +18,8 @@
     "seed:montessori:roles": "node --env-file=.env scripts/seed-montessori-roles.js",
     "seed:montessori:subjects": "node --env-file=.env scripts/seed-montessori-subjects.js",
     "seed:montessori:staff": "node --env-file=.env scripts/seed-montessori-staff.js",
-    "migration:check": "node --env-file=.env scripts/check-student-migration.js"
+    "migration:check": "node --env-file=.env scripts/check-student-migration.js",
+    "lint": "eslint src/auth src/platform src/notifications src/schools src/curriculum/platform-assignment.ts"
   },
   "dependencies": {
     "@napi-rs/canvas": "^0.1.80",
@@ -37,7 +38,7 @@
     "reflect-metadata": "^0.2.0",
     "rxjs": "^7.0.0",
     "tesseract.js": "^6.0.1",
-    "zod": "^3.25.76"
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@nestjs/cli": "^10.0.0",

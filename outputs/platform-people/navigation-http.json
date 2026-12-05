@@ -1,0 +1,271 @@
+{
+  "checkedAt": "2026-12-05T16:53:39.919Z",
+  "scope": "Production HTTP routing only; authenticated browser interactions are not asserted",
+  "results": [
+    {
+      "path": "/davi/dashboard",
+      "status": 200,
+      "pass": true
+    },
+    {
+      "path": "/davi/schools",
+      "status": 200,
+      "pass": true
+    },
+    {
+      "path": "/davi/people",
+      "status": 200,
+      "pass": true
+    },
+    {
+      "path": "/davi/subscriptions",
+      "status": 200,
+      "pass": true
+    },
+    {
+      "path": "/davi/curriculum-studio",
+      "status": 200,
+      "pass": true
+    },
+    {
+      "path": "/davi/notifications",
+      "status": 200,
+      "pass": true
+    },
+    {
+      "path": "/davi/support",
+      "status": 200,
+      "pass": true
+    },
+    {
+      "path": "/davi/settings",
+      "status": 200,
+      "pass": true
+    },
+    {
+      "path": "/davi/people?tab=overview",
+      "status": 200,
+      "pass": true
+    },
+    {
+      "path": "/davi/people?tab=students",
+      "status": 200,
+      "pass": true
+    },
+    {
+      "path": "/davi/people?tab=parents",
+      "status": 200,
+      "pass": true
+    },
+    {
+      "path": "/davi/people?tab=teachers",
+      "status": 200,
+      "pass": true
+    },
+    {
+      "path": "/davi/people?tab=staff",
+      "status": 200,
+      "pass": true
+    },
+    {
+      "path": "/davi/people?tab=administrators",
+      "status": 200,
+      "pass": true
+    },
+    {
+      "path": "/davi/settings?tab=General",
+      "status": 200,
+      "pass": true
+    },
+    {
+      "path": "/davi/settings?tab=Account%20and%20Security",
+      "status": 200,
+      "pass": true
+    },
+    {
+      "path": "/davi/settings?tab=Educational%20Programs",
+      "status": 200,
+      "pass": true
+    },
+    {
+      "path": "/davi/settings?tab=Subscription%20Defaults",
+      "status": 200,
+      "pass": true
+    },
+    {
+      "path": "/davi/settings?tab=AI%20Configuration",
+      "status": 200,
+      "pass": true
+    },
+    {
+      "path": "/davi/settings?tab=Notification%20Configuration",
+      "status": 200,
+      "pass": true
+    },
+    {
+      "path": "/davi/settings?tab=Audit%20Logs",
+      "status": 200,
+      "pass": true
+    },
+    {
+      "path": "/davi/settings?tab=System%20Health",
+      "status": 200,
+      "pass": true
+    },
+    {
+      "path": "/davi/notifications?tab=Overview",
+      "status": 200,
+      "pass": true
+    },
+    {
+      "path": "/davi/notifications?tab=Templates",
+      "status": 200,
+      "pass": true
+    },
+    {
+      "path": "/davi/notifications?tab=Announcements",
+      "status": 200,
+      "pass": true
+    },
+    {
+      "path": "/davi/notifications?tab=Delivery%20Logs",
+      "status": 200,
+      "pass": true
+    },
+    {
+      "path": "/davi/notifications?tab=Configuration",
+      "status": 200,
+      "pass": true
+    },
+    {
+      "path": "/davi/curriculum-studio?tab=studio",
+      "status": 200,
+      "pass": true
+    },
+    {
+      "path": "/davi/curriculum-studio?tab=assignments",
+      "status": 200,
+      "pass": true
+    },
+    {
+      "path": "/davi/curriculum-studio?tab=usage",
+      "status": 200,
+      "pass": true
+    },
+    {
+      "path": "/davi/schools/navigation-fixture?tab=Overview",
+      "status": 200,
+      "pass": true
+    },
+    {
+      "path": "/davi/schools/navigation-fixture?tab=Access",
+      "status": 200,
+      "pass": true
+    },
+    {
+      "path": "/davi/schools/navigation-fixture?tab=Curriculum",
+      "status": 200,
+      "pass": true
+    },
+    {
+      "path": "/davi/schools/navigation-fixture?tab=Support",
+      "status": 200,
+      "pass": true
+    },
+    {
+      "path": "/davi/schools/navigation-fixture?tab=Activity",
+      "status": 200,
+      "pass": true
+    },
+    {
+      "path": "/davi/dashboard?tab=reports",
+      "status": 200,
+      "pass": true
+    },
+    {
+      "path": "/davi",
+      "status": 307,
+      "location": "/davi/dashboard",
+      "expected": "/davi/dashboard",
+      "pass": true,
+      "followStatus": 200,
+      "resolvedPath": "/davi/dashboard",
+      "resolvedTab": null
+    },
+    {
+      "path": "/davi/reports",
+      "status": 307,
+      "location": "/davi/dashboard?tab=reports",
+      "expected": "/davi/dashboard?tab=reports",
+      "pass": true,
+      "followStatus": 200,
+      "resolvedPath": "/davi/dashboard",
+      "resolvedTab": "reports"
+    },
+    {
+      "path": "/davi/users",
+      "status": 307,
+      "location": "/davi/settings?tab=Account and Security",
+      "expected": "/davi/settings?tab=Account%20and%20Security",
+      "pass": true,
+      "followStatus": 200,
+      "resolvedPath": "/davi/settings",
+      "resolvedTab": "Account and Security"
+    },
+    {
+      "path": "/davi/usage",
+      "status": 307,
+      "location": "/davi/curriculum-studio?tab=usage",
+      "expected": "/davi/curriculum-studio?tab=usage",
+      "pass": true,
+      "followStatus": 200,
+      "resolvedPath": "/davi/curriculum-studio",
+      "resolvedTab": "usage"
+    },
+    {
+      "path": "/davi/billing",
+      "status": 307,
+      "location": "/davi/dashboard",
+      "expected": "/davi/dashboard",
+      "pass": true,
+      "followStatus": 200,
+      "resolvedPath": "/davi/dashboard",
+      "resolvedTab": null
+    },
+    {
+      "path": "/davi/payments",
+      "status": 307,
+      "location": "/davi/dashboard",
+      "expected": "/davi/dashboard",
+      "pass": true,
+      "followStatus": 200,
+      "resolvedPath": "/davi/dashboard",
+      "resolvedTab": null
+    },
+    {
+      "path": "/davi/invoices",
+      "status": 307,
+      "location": "/davi/dashboard",
+      "expected": "/davi/dashboard",
+      "pass": true,
+      "followStatus": 200,
+      "resolvedPath": "/davi/dashboard",
+      "resolvedTab": null
+    },
+    {
+      "path": "/davi/pricing",
+      "status": 307,
+      "location": "/davi/dashboard",
+      "expected": "/davi/dashboard",
+      "pass": true,
+      "followStatus": 200,
+      "resolvedPath": "/davi/dashboard",
+      "resolvedTab": null
+    },
+    {
+      "path": "/davi/unknown-module",
+      "status": 404,
+      "pass": true
+    }
+  ]
+}
