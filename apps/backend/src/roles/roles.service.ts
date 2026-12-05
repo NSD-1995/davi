@@ -1,6 +1,7 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateRoleDto, UpdateRoleDto, UpdateRolePermissionsDto } from './roles.dto';
+import { PLATFORM_ROLES } from '../platform/platform-permissions';
 
 @Injectable()
 export class RolesService {
@@ -30,5 +31,5 @@ export class RolesService {
   }
   private assertSchool(schoolId: string, actorSchoolId: string | null) { if (!actorSchoolId || schoolId !== actorSchoolId) throw new ForbiddenException('You can only manage roles for your own school.'); }
   private required(value: string | undefined, field: string) { if (!value?.trim()) throw new BadRequestException(`${field} is required.`); return value.trim(); }
-  private code(value: string) { return value.toUpperCase().replace(/[^A-Z0-9]+/g, '_'); }
+  private code(value: string) { const code = value.toUpperCase().replace(/[^A-Z0-9]+/g, '_'); if ((PLATFORM_ROLES as readonly string[]).includes(code)) throw new BadRequestException('Platform role codes are reserved.'); return code; }
 }

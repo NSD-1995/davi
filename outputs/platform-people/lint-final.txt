@@ -1,0 +1,30 @@
+
+> davi@0.1.0 lint
+> turbo run lint
+
+npm.cmd : • turbo 2.10.8
+At line:2 char:1
++ npm.cmd run lint *> outputs/platform-people/lint-final.txt; npx.cmd e ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (• turbo 2.10.8:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+
+
+   • Packages in scope: @davi/api-client, @davi/backend, @davi/config, @davi/constants, @davi/mobile, @davi/types, @davi/utils, @davi/web
+   • Running lint in 8 packages
+   • Remote caching disabled
+
+@davi/backend:lint: cache miss, executing 03430cf26677cc68
+@davi/web:lint: cache miss, executing ed69c66596a5239d
+@davi/backend:lint:
+@davi/backend:lint: > @davi/backend@0.1.0 lint
+@davi/backend:lint: > eslint src/auth src/platform src/notifications src/schools src/curriculum/platform-assignment.ts
+@davi/backend:lint:
+@davi/web:lint:
+@davi/web:lint: > @davi/web@0.1.0 lint
+@davi/web:lint: > eslint "components/platform-*.tsx" components/app-shell.tsx lib/auth-context.tsx app/account-access/page.tsx
+@davi/web:lint:
+
+ Tasks:    2 successful, 2 total
+Cached:    0 cached, 2 total
+  Time:    3.167s

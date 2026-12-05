@@ -1,0 +1,13 @@
+✔ durable AI jobs persist, deduplicate, track processing, fail, retry and enforce owner isolation (4065.6632ms)
+✔ catalogue upload, educator review, immutable publication and source-preserving draft lifecycle (198.932ms)
+✔ locked hybrid syllabus → published package → independent section days → parent journey → revision preserves history (1867.111ms)
+✔ Curriculum Studio database lifecycle: qualified publication, standard/hybrid/owned adoption, plans, private resources, progression and safe upgrade (3729.0649ms)
+✔ HTTP Studio workflow enforces provenance, index locking, resource review and immutable joint publication (1928.1035ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4624.8274

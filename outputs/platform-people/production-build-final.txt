@@ -1,0 +1,129 @@
+
+> davi@0.1.0 build
+> turbo run build
+
+npm.cmd : • turbo 2.10.8
+At line:2 char:1
++ npm.cmd run build *> outputs/platform-people/production-build-final.t ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (• turbo 2.10.8:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+
+
+   • Packages in scope: @davi/api-client, @davi/backend, @davi/config, @davi/constants, @davi/mobile, @davi/types, @davi/utils, @davi/web
+   • Running build in 8 packages
+   • Remote caching disabled
+
+@davi/backend:build: cache miss, executing 0389d5c96da9af8a
+@davi/web:build: cache miss, executing dfb41b0f5d3edf79
+@davi/backend:build:
+@davi/backend:build: > @davi/backend@0.1.0 build
+@davi/backend:build: > nest build
+@davi/backend:build:
+@davi/web:build:
+@davi/web:build: > @davi/web@0.1.0 build
+@davi/web:build: > next build
+@davi/web:build:
+@davi/web:build:    ▲ Next.js 15.5.29
+@davi/web:build:
+@davi/web:build:    Creating an optimized production build ...
+@davi/web:build:  ✓ Compiled successfully in 4.0s
+@davi/web:build:    Linting and checking validity of types ...
+@davi/web:build:
+@davi/web:build:  ⚠ The Next.js plugin was not detected in your ESLint configuration. See https://nextjs.org/docs/app/api-reference/config/eslint#migrating-existing-config
+@davi/web:build:    Collecting page data ...
+@davi/web:build:  ⚠ Using edge runtime on a page currently disables static generation for that page
+@davi/web:build:    Generating static pages (0/58) ...
+@davi/web:build:    Generating static pages (14/58)
+@davi/web:build:    Generating static pages (28/58)
+@davi/web:build:    Generating static pages (43/58)
+@davi/web:build:  ✓ Generating static pages (58/58)
+@davi/web:build:    Finalizing page optimization ...
+@davi/web:build:    Collecting build traces ...
+@davi/web:build:
+@davi/web:build: Route (app)                                                 Size  First Load JS
+@davi/web:build: ┌ ƒ /                                                      156 B         104 kB
+@davi/web:build: ├ ƒ /_not-found                                            995 B         104 kB
+@davi/web:build: ├ ƒ /academics/academic-planner                            13 kB         126 kB
+@davi/web:build: ├ ƒ /academics/academic-years                            4.64 kB         114 kB
+@davi/web:build: ├ ƒ /academics/ai-lesson-plans                           5.71 kB         115 kB
+@davi/web:build: ├ ƒ /academics/announcements                             5.14 kB         115 kB
+@davi/web:build: ├ ƒ /academics/assessments                               3.96 kB         128 kB
+@davi/web:build: ├ ƒ /academics/classes                                   10.3 kB         123 kB
+@davi/web:build: ├ ƒ /academics/curriculum                                17.2 kB         140 kB
+@davi/web:build: ├ ƒ /academics/groups                                    5.46 kB         123 kB
+@davi/web:build: ├ ƒ /academics/holidays-events                           6.38 kB         116 kB
+@davi/web:build: ├ ƒ /academics/period-templates                          6.51 kB         116 kB
+@davi/web:build: ├ ƒ /academics/section-capacity                            131 B         124 kB
+@davi/web:build: ├ ƒ /academics/subjects                                  6.43 kB         120 kB
+@davi/web:build: ├ ƒ /academics/timetable-settings                        2.74 kB         120 kB
+@davi/web:build: ├ ƒ /academics/timetables                                18.6 kB         132 kB
+@davi/web:build: ├ ƒ /academics/workspace                                 8.15 kB         121 kB
+@davi/web:build: ├ ƒ /academics/workspace/[classId]/sections/[sectionId]  11.8 kB         159 kB
+@davi/web:build: ├ ƒ /access/roles                                        4.58 kB         114 kB
+@davi/web:build: ├ ƒ /account-access                                      3.95 kB         114 kB
+@davi/web:build: ├ ƒ /admissions                                            156 B         104 kB
+@davi/web:build: ├ ƒ /admissions/[view]                                   12.4 kB         125 kB
+@davi/web:build: ├ ƒ /change-password                                     2.96 kB         116 kB
+@davi/web:build: ├ ƒ /dashboard                                             181 B         153 kB
+@davi/web:build: ├ ƒ /davi                                                  156 B         104 kB
+@davi/web:build: ├ ƒ /davi-admin/login                                      179 B         118 kB
+@davi/web:build: ├ ƒ /davi/[workspace]                                      176 B         136 kB
+@davi/web:build: ├ ƒ /davi/curriculum-studio                              25.6 kB         170 kB
+@davi/web:build: ├ ƒ /davi/dashboard                                        272 B         136 kB
+@davi/web:build: ├ ƒ /davi/login                                            179 B         118 kB
+@davi/web:build: ├ ƒ /davi/people                                         4.33 kB         114 kB
+@davi/web:build: ├ ƒ /davi/reset-password                                 1.01 kB         114 kB
+@davi/web:build: ├ ƒ /davi/schools/[schoolId]                             6.45 kB         123 kB
+@davi/web:build: ├ ƒ /forbidden                                             847 B         108 kB
+@davi/web:build: ├ ƒ /login                                                 172 B         118 kB
+@davi/web:build: ├ ○ /manifest.webmanifest                                  156 B         104 kB
+@davi/web:build: ├ ƒ /my-day                                                187 B         126 kB
+@davi/web:build: ├ ƒ /operations                                            187 B         126 kB
+@davi/web:build: ├ ƒ /operations/attendance                                 187 B         126 kB
+@davi/web:build: ├ ƒ /operations/attendance-settings                        132 B         119 kB
+@davi/web:build: ├ ƒ /operations/duties                                     187 B         126 kB
+@davi/web:build: ├ ƒ /operations/leave                                      187 B         126 kB
+@davi/web:build: ├ ƒ /operations/leave-policies                             132 B         119 kB
+@davi/web:build: ├ ƒ /operations/reports                                    187 B         126 kB
+@davi/web:build: ├ ƒ /operations/settings                                 4.21 kB         130 kB
+@davi/web:build: ├ ƒ /parent/learning                                      4.7 kB         121 kB
+@davi/web:build: ├ ƒ /people/parents                                      6.06 kB         116 kB
+@davi/web:build: ├ ƒ /people/parents/[parentId]                           3.71 kB         117 kB
+@davi/web:build: ├ ƒ /people/staff                                        6.55 kB         116 kB
+@davi/web:build: ├ ƒ /people/students                                     5.06 kB         118 kB
+@davi/web:build: ├ ƒ /people/students/[studentId]                         4.45 kB         118 kB
+@davi/web:build: ├ ƒ /people/teacher-attendance                           9.74 kB         123 kB
+@davi/web:build: ├ ƒ /people/teachers                                      2.6 kB         125 kB
+@davi/web:build: ├ ƒ /people/teachers/[teacherId]                         2.35 kB         125 kB
+@davi/web:build: ├ ƒ /reports/analytics                                   3.46 kB         136 kB
+@davi/web:build: ├ ƒ /school/[schoolSlug]/app-icon                          156 B         104 kB
+@davi/web:build: ├ ƒ /school/[schoolSlug]/dashboard                         911 B         154 kB
+@davi/web:build: ├ ƒ /school/[schoolSlug]/login                             179 B         118 kB
+@davi/web:build: ├ ƒ /school/[schoolSlug]/manifest.webmanifest              156 B         104 kB
+@davi/web:build: ├ ƒ /school/[schoolSlug]/onboarding                      5.07 kB         122 kB
+@davi/web:build: ├ ƒ /school/[schoolSlug]/welcome                         6.23 kB         119 kB
+@davi/web:build: ├ ƒ /school/profile                                        137 B         131 kB
+@davi/web:build: ├ ƒ /school/settings                                       137 B         131 kB
+@davi/web:build: ├ ƒ /share-image                                           156 B         104 kB
+@davi/web:build: ├ ƒ /students/allocation                                   131 B         124 kB
+@davi/web:build: ├ ƒ /students/import-migration                           18.4 kB         132 kB
+@davi/web:build: ├ ƒ /students/promotions                                   131 B         124 kB
+@davi/web:build: ├ ƒ /students/transfers                                    131 B         124 kB
+@davi/web:build: ├ ƒ /students/unassigned                                   131 B         124 kB
+@davi/web:build: └ ƒ /students/upload                                       156 B         104 kB
+@davi/web:build: + First Load JS shared by all                             103 kB
+@davi/web:build:   ├ chunks/18-c3fda279b65b5438.js                        46.9 kB
+@davi/web:build:   ├ chunks/87c73c54-09e1ba5c70e60a51.js                  54.2 kB
+@davi/web:build:   └ other shared chunks (total)                          2.18 kB
+@davi/web:build:
+@davi/web:build:
+@davi/web:build: ƒ Middleware                                             34.8 kB
+@davi/web:build:
+@davi/web:build: ○  (Static)   prerendered as static content
+@davi/web:build: ƒ  (Dynamic)  server-rendered on demand
+@davi/web:build:
+
+ Tasks:    2 successful, 2 total
+Cached:    0 cached, 2 total
+  Time:    27.043s

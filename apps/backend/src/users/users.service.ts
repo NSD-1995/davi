@@ -1,5 +1,6 @@
-import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { z } from 'zod';
+import { PLATFORM_ROLES } from '../platform/platform-permissions';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateUserDto, UpdateUserDto, AssignRoleDto } from './users.dto';
 
@@ -73,11 +74,20 @@ export class UsersService {
     await this.findOne(id, schoolId);
     if (data.schoolId !== undefined && data.schoolId !== schoolId) throw new ForbiddenException('A user cannot be moved to another school.');
 
+    const parsed = z.object({
+      schoolId: z.string().optional(), email: z.string().email().optional(),
+      firstName: z.string().trim().min(1).max(200).optional(), lastName: z.string().trim().min(1).max(200).optional(),
+      phone: z.string().max(40).optional(), avatarUrl: z.string().max(2048).optional(),
+      passwordHash: z.string().regex(/^\$2[aby]\$(0[4-9]|1[0-5])\$[./A-Za-z0-9]{53}$/).optional(),
+      status: z.enum(['ACTIVE', 'INACTIVE', 'SUSPENDED']).optional(),
+    }).strict().safeParse(data);
+    if (!parsed.success) throw new BadRequestException('Invalid user update fields.');
+    const { schoolId: _schoolId, ...fields } = parsed.data;
     const user = await this.prisma.user.update({
-      where: { id },
-      data: {
-        ...data,
-        ...(data.status ? { status: data.status } : {}),
+      where: { id, schoolId: schoolId! },
+      data: { ...fields,
+        ...(fields.passwordHash ? { mustChangePassword: true } : {}),
+        ...(fields.passwordHash || fields.status ? { sessionVersion: { increment: 1 } } : {}),
       },
     });
     return this.safe(user);
@@ -112,6 +122,7 @@ export class UsersService {
       role = await this.prisma.role.findFirst({ where: { schoolId: schoolId!, code } });
     }
 
+    if (role && (PLATFORM_ROLES as readonly string[]).includes(role.code)) throw new ForbiddenException('Platform roles cannot be assigned to school users.');
     if (!role) {
       throw new NotFoundException('Role not found');
     }

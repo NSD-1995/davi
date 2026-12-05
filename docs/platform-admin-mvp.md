@@ -1,5 +1,16 @@
 # Platform Admin MVP - final eight-module scope
 
+## Authorization, tenant isolation, tests and production builds - 5 December 2026
+
+- [x] Verify authorization and tenant isolation: PostgreSQL/HTTP regression rejects nested school/role mutation, arbitrary identity/session fields and foreign-school reads/updates; valid profile edits remain available. Status changes increment session versions. School roles cannot use reserved platform codes or bypass platform boundaries; staff role changes require ROLE_PERMISSION_MANAGE and live grants.
+- Fixed the reproduced user-update mass-assignment vulnerability with strict runtime field validation and a school-scoped update.
+- Full backend suite: 443 passed, 44 skipped, zero failures (487 total). Full frontend suite: 261 passed, one skipped, zero failures (262 total).
+- Opt-in platform PostgreSQL/HTTP integration: one passed; curriculum, catalogue, execution, Studio and AI queue database integrations: five passed, zero skips/failures.
+- Root production build: backend and web both passed (two tasks). Root lint and explicit users/roles/staff lint passed. Next.js reports its ESLint plugin is absent; this did not fail the build.
+- Evidence: outputs/platform-people/{authorization-isolation-after,backend-full-tests-final,frontend-full-tests-final,database-integrations-final,production-build-final,lint-final}.txt.
+- MVP BLOCKED remains: skipped/live-provider checks, real external email, browser/mobile acceptance and previously documented content/provider acceptance are outstanding.
+
+
 ## Support and platform settings verification - 5 December 2026
 
 Repeat verification on the current workspace: backend build PASS; five targeted backend checks pass (including the PostgreSQL/HTTP workflow, support/settings validation and AI configuration); 11 related frontend checks pass, with zero failures/skips in these runs. Evidence: outputs/platform-people/support-settings-recheck-build.txt, support-settings-recheck-backend.txt and support-settings-recheck-frontend.txt. No further application changes were needed; database fixtures rolled back. Browser/mobile and real external-email acceptance remain open.
